@@ -13,7 +13,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
+import com.hoanganh.baitap10.exception.JwtMalformedException;
+import com.hoanganh.baitap10.exception.JwtRevokedException;
 import com.hoanganh.baitap10.service.JwtService;
+import com.hoanganh.baitap10.service.TokenManagementService;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -25,14 +28,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
+    private final TokenManagementService tokenManagementService;
     private final HandlerExceptionResolver handlerExceptionResolver;
 
     public JwtAuthenticationFilter(
             JwtService jwtService,
             UserDetailsService userDetailsService,
+            TokenManagementService tokenManagementService,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver handlerExceptionResolver) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
+        this.tokenManagementService = tokenManagementService;
         this.handlerExceptionResolver = handlerExceptionResolver;
     }
 
@@ -51,6 +57,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             final String jwt = authHeader.substring(7);
             final String username = jwtService.extractUsername(jwt);
+
+            if (!jwtService.isAccessToken(jwt)) {
+                throw new JwtMalformedException("Access token is required");
+            }
+
+            final String jti = jwtService.extractJti(jwt);
+            if (!tokenManagementService.isAccessTokenActive(jwt, jti)) {
+                throw new JwtRevokedException("The JWT token has been revoked");
+            }
 
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 

@@ -41,7 +41,7 @@ class JwtApiSecurityTests {
     }
 
     @Test
-    void jwtSignupLoginAndProtectedEndpointsWorkWithNimbus() throws Exception {
+    void jwtSignupLoginRefreshRevokeAndProtectedEndpointsWorkWithNimbus() throws Exception {
         String signupBody = """
                 {
                   "email": "jwt_student@hcmute.edu.vn",
@@ -69,33 +69,107 @@ class JwtApiSecurityTests {
                         .content(loginBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token", notNullValue()))
+                .andExpect(jsonPath("$.refreshToken", notNullValue()))
                 .andExpect(jsonPath("$.expiresIn").value(3600000))
+                .andExpect(jsonPath("$.refreshExpiresIn").value(604800000))
                 .andReturn();
 
         String json = loginResult.getResponse().getContentAsString();
-        Matcher m = Pattern.compile("\"token\"\\s*:\\s*\"([^\"]+)\"").matcher(json);
-        if (!m.find()) {
-            throw new AssertionError("Missing token in login response: " + json);
-        }
-        String token = m.group(1);
+        String accessToken = extractJsonField(json, "token");
+        String refreshToken = extractJsonField(json, "refreshToken");
 
+        // Unauthenticated
         mockMvc.perform(get("/users/me"))
                 .andExpect(status().isUnauthorized());
 
+        // Refresh token cannot be used as Bearer access token
         mockMvc.perform(get("/users/me")
-                        .header("Authorization", "Bearer " + token))
+                        .header("Authorization", "Bearer " + refreshToken))
+                .andExpect(status().isUnauthorized());
+
+        // Valid access token works
+        mockMvc.perform(get("/users/me")
+                        .header("Authorization", "Bearer " + accessToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("user01@gmail.com"));
 
         mockMvc.perform(get("/users/")
-                        .header("Authorization", "Bearer " + token))
+                        .header("Authorization", "Bearer " + accessToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(3))));
 
+        // List tokens in DB
+        mockMvc.perform(get("/users/tokens")
+                        .header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(2))));
+
+        // Malformed token -> 401
         mockMvc.perform(get("/users/me")
                         .header("Authorization", "Bearer dfdfdfdfd"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.description").value("The JWT token is invalid"));
+
+        // Refresh token rotation
+        MvcResult refreshResult = mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token", notNullValue()))
+                .andExpect(jsonPath("$.refreshToken", notNullValue()))
+                .andReturn();
+
+        String refreshedJson = refreshResult.getResponse().getContentAsString();
+        String newAccessToken = extractJsonField(refreshedJson, "token");
+        String newRefreshToken = extractJsonField(refreshedJson, "refreshToken");
+
+        // Old access token was revoked on rotation
+        mockMvc.perform(get("/users/me")
+                        .header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.description").value("The JWT token has been revoked"));
+
+        // New access token works
+        mockMvc.perform(get("/users/me")
+                        .header("Authorization", "Bearer " + newAccessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("user01@gmail.com"));
+
+        // Reusing already-rotated refresh token triggers reuse detection -> revokes family
+        mockMvc.perform(post("/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.description").value("The JWT token has been revoked"));
+
+        // Family revoked -> newAccessToken is also revoked
+        mockMvc.perform(get("/users/me")
+                        .header("Authorization", "Bearer " + newAccessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.description").value("The JWT token has been revoked"));
+
+        // Login again and revoke explicitly via /auth/revoke
+        MvcResult loginAgain = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody))
+                .andExpect(status().isOk())
+                .andReturn();
+        String token2 = extractJsonField(loginAgain.getResponse().getContentAsString(), "token");
+
+        mockMvc.perform(post("/auth/revoke")
+                        .header("Authorization", "Bearer " + token2))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.revokedCount", greaterThanOrEqualTo(2)));
+
+        mockMvc.perform(get("/users/me")
+                        .header("Authorization", "Bearer " + token2))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.description").value("The JWT token has been revoked"));
+
+        // Sanity check unused variable
+        if (newRefreshToken.isEmpty()) {
+            throw new AssertionError("Empty refresh token");
+        }
     }
 
     @Test
@@ -105,5 +179,13 @@ class JwtApiSecurityTests {
 
         mockMvc.perform(get("/user/profile"))
                 .andExpect(status().isOk());
+    }
+
+    private String extractJsonField(String json, String field) {
+        Matcher m = Pattern.compile("\"" + field + "\"\\s*:\\s*\"([^\"]+)\"").matcher(json);
+        if (!m.find()) {
+            throw new AssertionError("Missing field '" + field + "' in response: " + json);
+        }
+        return m.group(1);
     }
 }

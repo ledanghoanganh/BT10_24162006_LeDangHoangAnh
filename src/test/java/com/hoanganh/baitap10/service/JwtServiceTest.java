@@ -37,6 +37,7 @@ class JwtServiceTest {
         jwtService = new JwtService();
         ReflectionTestUtils.setField(jwtService, "secretKey", SECRET);
         ReflectionTestUtils.setField(jwtService, "jwtExpiration", 3600000L);
+        ReflectionTestUtils.setField(jwtService, "jwtRefreshExpiration", 604800000L);
 
         User user = User.builder()
                 .id(1)
@@ -53,17 +54,27 @@ class JwtServiceTest {
 
     @Test
     void generateAndValidateTokenWithClaims() throws Exception {
-        String token = jwtService.generateToken(userDetails);
+        String token = jwtService.generateAccessToken(userDetails, "jti-access-01");
 
         assertEquals(3, token.split("\\.").length);
         SignedJWT parsed = SignedJWT.parse(token);
         assertEquals(JWSAlgorithm.HS256, parsed.getHeader().getAlgorithm());
         assertEquals(JOSEObjectType.JWT, parsed.getHeader().getType());
+        assertEquals("jti-access-01", parsed.getJWTClaimsSet().getJWTID());
+        assertEquals(JwtService.TOKEN_TYPE_ACCESS, parsed.getJWTClaimsSet().getStringClaim("token_type"));
         assertEquals("user01@gmail.com", parsed.getJWTClaimsSet().getStringClaim("email"));
         assertEquals("ROLE_USER", parsed.getJWTClaimsSet().getStringClaim("role"));
 
         assertEquals("user01", jwtService.extractUsername(token));
+        assertEquals("jti-access-01", jwtService.extractJti(token));
+        assertTrue(jwtService.isAccessToken(token));
+        assertFalse(jwtService.isRefreshToken(token));
         assertTrue(jwtService.isTokenValid(token, userDetails));
+
+        String refresh = jwtService.generateRefreshToken(userDetails, "jti-refresh-01");
+        assertTrue(jwtService.isRefreshToken(refresh));
+        assertFalse(jwtService.isAccessToken(refresh));
+        assertEquals("jti-refresh-01", jwtService.extractJti(refresh));
     }
 
     @Test

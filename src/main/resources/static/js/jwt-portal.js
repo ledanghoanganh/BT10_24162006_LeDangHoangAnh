@@ -97,6 +97,27 @@ $(document).ready(function() {
 		return !message;
 	}
 
+	function copyText(text, $labelEl, defaultText) {
+		if (!text) { return; }
+		var done = function() {
+			$labelEl.text('Đã sao chép');
+			setTimeout(function() { $labelEl.text(defaultText); }, 1800);
+		};
+		if (navigator.clipboard && window.isSecureContext !== false) {
+			navigator.clipboard.writeText(text).then(done, fallbackCopy);
+		} else {
+			fallbackCopy();
+		}
+		function fallbackCopy() {
+			var ta = document.createElement('textarea');
+			ta.value = text;
+			document.body.appendChild(ta);
+			ta.select();
+			try { document.execCommand('copy'); done(); } catch (err) { /* ignore */ }
+			document.body.removeChild(ta);
+		}
+	}
+
 	var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 	/* ---------------- Auth Page (/jwt-login) ---------------- */
@@ -119,8 +140,11 @@ $(document).ready(function() {
 			}
 		});
 
-		if (new URLSearchParams(window.location.search).get('expired')) {
-			showAlert($('#loginAlert'), 'error', 'Phiên JWT đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.');
+		var params = new URLSearchParams(window.location.search);
+		if (params.get('expired')) {
+			showAlert($('#loginAlert'), 'error', 'Phiên JWT đã hết hạn, bị thu hồi hoặc không hợp lệ. Vui lòng đăng nhập lại.');
+		} else if (params.get('revoked')) {
+			showAlert($('#loginAlert'), 'success', 'Token đã được thu hồi trong database và đăng xuất an toàn.');
 		}
 
 		function validateRequired($i, $e, msg) {
@@ -166,6 +190,9 @@ $(document).ready(function() {
 				data: JSON.stringify({ email: identifier, username: identifier, password: $('#password').val() }),
 				success: function(data) {
 					localStorage.token = data.token;
+					if (data.refreshToken) {
+						localStorage.refreshToken = data.refreshToken;
+					}
 					window.location.href = '/user/profile';
 				},
 				error: function(xhr) {
@@ -220,72 +247,115 @@ $(document).ready(function() {
 
 	/* ---------------- Profile Page (/user/profile) ---------------- */
 	if ($('#profile').length > 0) {
-		var token = localStorage.token;
-		if (!token) {
+		if (!localStorage.token) {
 			window.location.href = '/jwt-login';
 			return;
 		}
 
-		function authHeader(xhr) { xhr.setRequestHeader('Authorization', 'Bearer ' + localStorage.token); }
+		var countdownTimer = null;
+
+		function authHeader(xhr) {
+			xhr.setRequestHeader('Authorization', 'Bearer ' + localStorage.token);
+		}
+
+		function clearTokenStorage() {
+			localStorage.removeItem('token');
+			localStorage.removeItem('refreshToken');
+		}
 
 		function redirectExpired() {
-			localStorage.removeItem('token');
+			clearTokenStorage();
 			window.location.href = '/jwt-login?expired=1';
 		}
 
-		var decoded = decodeJwt(token);
-		if (decoded) {
-			$('#jwtTokenDisplay').html(
-				'<span class="vh-jwt-part-header">' + escapeHtml(decoded.parts[0]) + '</span><span class="vh-jwt-dot">.</span>' +
-				'<span class="vh-jwt-part-payload">' + escapeHtml(decoded.parts[1]) + '</span><span class="vh-jwt-dot">.</span>' +
-				'<span class="vh-jwt-part-signature">' + escapeHtml(decoded.parts[2]) + '</span>');
-			$('#jwtAlg').text(decoded.header.alg || '-');
-			$('#jwtTyp').text(decoded.header.typ || '-');
-			$('#jwtSub').text(decoded.payload.sub || '-');
-			$('#jwtRole').text(decoded.payload.role || '-');
-			$('#jwtIat').text(formatDateTime(decoded.payload.iat));
-			$('#jwtExp').text(formatDateTime(decoded.payload.exp));
+		function renderTokenInspector(accessToken, refreshToken) {
+			if (countdownTimer) {
+				clearInterval(countdownTimer);
+				countdownTimer = null;
+			}
+			var decoded = decodeJwt(accessToken);
+			if (decoded) {
+				$('#jwtTokenDisplay').html(
+					'<span class="vh-jwt-part-header">' + escapeHtml(decoded.parts[0]) + '</span><span class="vh-jwt-dot">.</span>' +
+					'<span class="vh-jwt-part-payload">' + escapeHtml(decoded.parts[1]) + '</span><span class="vh-jwt-dot">.</span>' +
+					'<span class="vh-jwt-part-signature">' + escapeHtml(decoded.parts[2]) + '</span>');
+				$('#jwtAlg').text(decoded.header.alg || '-');
+				$('#jwtTyp').text(decoded.header.typ || '-');
+				$('#jwtSub').text(decoded.payload.sub || '-');
+				$('#jwtRole').text(decoded.payload.role || '-');
+				$('#jwtJti').text(decoded.payload.jti || '-');
+				$('#jwtIat').text(formatDateTime(decoded.payload.iat));
+				$('#jwtExp').text(formatDateTime(decoded.payload.exp));
 
-			var exp = decoded.payload.exp;
-			var tick = function() {
-				var $c = $('#jwtCountdown');
-				if (!exp) { $c.text('-'); return; }
-				var left = Math.floor(exp - Date.now() / 1000);
-				$c.removeClass('vh-countdown-ok vh-countdown-warn vh-countdown-expired');
-				if (left <= 0) {
-					$c.text('Token đã hết hạn').addClass('vh-countdown-expired');
-					return;
-				}
-				var h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
-				$c.text(String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'))
-					.addClass(left < 300 ? 'vh-countdown-warn' : 'vh-countdown-ok');
-			};
-			tick();
-			setInterval(tick, 1000);
-		} else {
-			$('#jwtTokenDisplay').text(token);
+				var exp = decoded.payload.exp;
+				var tick = function() {
+					var $c = $('#jwtCountdown');
+					if (!exp) { $c.text('-'); return; }
+					var left = Math.floor(exp - Date.now() / 1000);
+					$c.removeClass('vh-countdown-ok vh-countdown-warn vh-countdown-expired');
+					if (left <= 0) {
+						$c.text('Token đã hết hạn').addClass('vh-countdown-expired');
+						return;
+					}
+					var h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
+					$c.text(String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'))
+						.addClass(left < 300 ? 'vh-countdown-warn' : 'vh-countdown-ok');
+				};
+				tick();
+				countdownTimer = setInterval(tick, 1000);
+			} else {
+				$('#jwtTokenDisplay').text(accessToken || '-');
+			}
+			$('#refreshTokenDisplay').text(refreshToken || 'Chưa có refresh token (hãy đăng nhập lại)');
 		}
 
+		renderTokenInspector(localStorage.token, localStorage.refreshToken);
+
 		$('#copyTokenBtn').on('click', function() {
-			var done = function() {
-				$('#copyTokenLabel').text('Đã sao chép');
-				setTimeout(function() { $('#copyTokenLabel').text('Sao chép token'); }, 1800);
-			};
-			if (navigator.clipboard && window.isSecureContext !== false) {
-				navigator.clipboard.writeText(token).then(done, fallbackCopy);
-			} else {
-				fallbackCopy();
-			}
-			function fallbackCopy() {
-				var ta = document.createElement('textarea');
-				ta.value = token;
-				document.body.appendChild(ta);
-				ta.select();
-				try { document.execCommand('copy'); done(); } catch (err) { /* ignore */ }
-				document.body.removeChild(ta);
-			}
+			copyText(localStorage.token, $('#copyTokenLabel'), 'Sao chép Access');
 		});
 
+		$('#copyRefreshBtn').on('click', function() {
+			copyText(localStorage.refreshToken, $('#copyRefreshLabel'), 'Sao chép Refresh');
+		});
+
+		// Refresh token (Rotation)
+		$('#refreshTokenBtn').on('click', function() {
+			hideAlert($('#dashboardAlert'));
+			hideAlert($('#dashboardSuccess'));
+			if (!localStorage.refreshToken) {
+				showAlert($('#dashboardAlert'), 'error', 'Không tìm thấy Refresh Token. Vui lòng đăng nhập lại.');
+				return;
+			}
+			var $btn = $(this);
+			setButtonLoading($btn, true, 'Đang làm mới...');
+			$.ajax({
+				type: 'POST',
+				url: '/auth/refresh',
+				dataType: 'json',
+				contentType: 'application/json; charset=utf-8',
+				data: JSON.stringify({ refreshToken: localStorage.refreshToken }),
+				success: function(data) {
+					setButtonLoading($btn, false);
+					localStorage.token = data.token;
+					if (data.refreshToken) {
+						localStorage.refreshToken = data.refreshToken;
+					}
+					renderTokenInspector(localStorage.token, localStorage.refreshToken);
+					loadUserTokens();
+					showAlert($('#dashboardSuccess'), 'success', 'Đã xoay vòng (rotate) Access Token & Refresh Token mới thành công!');
+				},
+				error: function(xhr) {
+					setButtonLoading($btn, false);
+					showAlert($('#dashboardAlert'), 'error', errorMessage(xhr, 'Không thể làm mới token.'));
+					if (xhr.status === 401 || xhr.status === 403) {
+						setTimeout(redirectExpired, 1200);
+					}
+				}
+			});
+		});
+
+		// Profile
 		$.ajax({
 			type: 'GET',
 			url: '/users/me',
@@ -326,6 +396,110 @@ $(document).ready(function() {
 			}
 		});
 
+		// DB Token Management Table
+		function loadUserTokens() {
+			var $body = $('#tokensTableBody');
+			$body.html('<tr><td colspan="7" class="text-center text-muted py-4">Đang tải danh sách token...</td></tr>');
+			$.ajax({
+				type: 'GET',
+				url: '/users/tokens',
+				dataType: 'json',
+				beforeSend: authHeader,
+				success: function(tokens) {
+					var activeCount = tokens.filter(function(t) { return t.active; }).length;
+					$('#tokensSummaryBadge').text(activeCount + ' / ' + tokens.length + ' đang hoạt động');
+					if (!tokens.length) {
+						$body.html('<tr><td colspan="7" class="text-center text-muted py-4">Chưa có token nào trong database.</td></tr>');
+						return;
+					}
+					var rows = tokens.map(function(t) {
+						var typeBadge = t.tokenType === 'ACCESS'
+							? '<span class="vh-badge vh-badge-indigo">ACCESS</span>'
+							: '<span class="vh-badge vh-badge-warning">REFRESH</span>';
+						if (t.currentSession) {
+							typeBadge += ' <span class="vh-badge vh-badge-success">Hiện tại</span>';
+						}
+						var statusHtml;
+						if (t.revoked) {
+							statusHtml = '<span class="vh-badge vh-badge-danger">Đã thu hồi</span>' +
+								(t.revokeReason ? '<div class="small text-muted mt-1">' + escapeHtml(t.revokeReason) + '</div>' : '');
+						} else if (t.expired) {
+							statusHtml = '<span class="vh-badge vh-badge-warning">Hết hạn</span>';
+						} else {
+							statusHtml = '<span class="vh-badge vh-badge-success">Hoạt động</span>';
+						}
+						var actionHtml = !t.revoked
+							? '<button type="button" class="btn vh-btn-ghost btn-sm rounded-pill px-3 text-danger fw-semibold js-revoke-token" data-id="' + escapeHtml(t.id) + '" data-current="' + (t.currentSession ? '1' : '0') + '"><i class="fa fa-ban me-1" aria-hidden="true"></i>Thu hồi</button>'
+							: '<span class="small text-muted">-</span>';
+
+						return '<tr>' +
+							'<td class="vh-tabular">' + escapeHtml(t.id) + '</td>' +
+							'<td>' + typeBadge + '</td>' +
+							'<td class="vh-mono small">' + escapeHtml(t.jti) + '</td>' +
+							'<td class="small text-muted">' + escapeHtml(formatDateTime(t.issuedAt)) + '</td>' +
+							'<td class="small text-muted">' + escapeHtml(formatDateTime(t.expiresAt)) + '</td>' +
+							'<td>' + statusHtml + '</td>' +
+							'<td class="text-end">' + actionHtml + '</td>' +
+							'</tr>';
+					});
+					$body.html(rows.join(''));
+				},
+				error: function(xhr) {
+					$body.html('<tr><td colspan="7" class="text-center text-danger py-4">Không thể tải danh sách token.</td></tr>');
+					if (xhr.status === 401 || xhr.status === 403) { redirectExpired(); }
+				}
+			});
+		}
+
+		$('#tokensTableBody').on('click', '.js-revoke-token', function() {
+			var $btn = $(this);
+			var id = $btn.data('id');
+			var isCurrent = String($btn.data('current')) === '1';
+			setButtonLoading($btn, true, 'Đang thu hồi...');
+			$.ajax({
+				type: 'POST',
+				url: '/users/tokens/' + encodeURIComponent(id) + '/revoke',
+				dataType: 'json',
+				beforeSend: authHeader,
+				success: function(res) {
+					if (isCurrent) {
+						clearTokenStorage();
+						window.location.href = '/jwt-login?revoked=1';
+						return;
+					}
+					showAlert($('#dashboardSuccess'), 'success', (res && res.message) || ('Đã thu hồi token #' + id));
+					loadUserTokens();
+				},
+				error: function(xhr) {
+					setButtonLoading($btn, false);
+					showAlert($('#dashboardAlert'), 'error', errorMessage(xhr, 'Không thể thu hồi token.'));
+				}
+			});
+		});
+
+		$('#revokeAllBtn').on('click', function() {
+			var $btn = $(this);
+			setButtonLoading($btn, true, 'Đang thu hồi...');
+			$.ajax({
+				type: 'POST',
+				url: '/users/tokens/revoke-all',
+				dataType: 'json',
+				beforeSend: authHeader,
+				success: function() {
+					clearTokenStorage();
+					window.location.href = '/jwt-login?revoked=1';
+				},
+				error: function(xhr) {
+					setButtonLoading($btn, false);
+					showAlert($('#dashboardAlert'), 'error', errorMessage(xhr, 'Không thể thu hồi toàn bộ token.'));
+				}
+			});
+		});
+
+		loadUserTokens();
+		$('#refreshTokensBtn').on('click', loadUserTokens);
+
+		// Users directory
 		function loadAllUsers() {
 			var $body = $('#usersTableBody');
 			$body.html('<tr><td colspan="7" class="text-center text-muted py-4">Đang tải dữ liệu...</td></tr>');
@@ -369,8 +543,30 @@ $(document).ready(function() {
 		$('#refreshUsersBtn').on('click', loadAllUsers);
 	}
 
+	// Logout + Revoke in DB
 	$('#logout').on('click', function() {
-		localStorage.removeItem('token');
-		window.location.href = '/jwt-login';
+		var accessToken = localStorage.token;
+		var refreshToken = localStorage.refreshToken;
+		var finish = function() {
+			localStorage.removeItem('token');
+			localStorage.removeItem('refreshToken');
+			window.location.href = '/jwt-login?revoked=1';
+		};
+		if (!accessToken && !refreshToken) {
+			finish();
+			return;
+		}
+		$.ajax({
+			type: 'POST',
+			url: '/auth/revoke',
+			contentType: 'application/json; charset=utf-8',
+			data: JSON.stringify({ token: accessToken, refreshToken: refreshToken }),
+			beforeSend: function(xhr) {
+				if (accessToken) {
+					xhr.setRequestHeader('Authorization', 'Bearer ' + accessToken);
+				}
+			},
+			complete: finish
+		});
 	});
 });

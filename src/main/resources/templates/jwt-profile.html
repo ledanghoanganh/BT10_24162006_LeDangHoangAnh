@@ -14,17 +14,18 @@
             <nav class="vh-breadcrumb" aria-label="Breadcrumb">
                 <a th:href="@{/home}">Trang chủ</a>
                 <span aria-hidden="true">/</span>
-                <span class="fw-semibold text-dark">JWT Profile &amp; Inspector</span>
+                <span class="fw-semibold text-dark">JWT Profile &amp; Token Manager</span>
             </nav>
             <h1 class="h3 fw-bold mb-1">Hồ sơ xác thực JWT <span class="vh-badge vh-badge-indigo ms-1">Nimbus HS256</span></h1>
-            <p class="text-muted small mb-0">Dữ liệu được tải bất đồng bộ qua AJAX kèm header <code class="vh-mono">Authorization: Bearer &lt;token&gt;</code>.</p>
+            <p class="text-muted small mb-0">Quản lý Access Token, Refresh Token &amp; thu hồi Token trong Database (<code class="vh-mono">jwt_tokens</code>).</p>
         </div>
         <button id="logout" type="button" class="btn vh-btn-ghost rounded-pill px-3 fw-semibold text-danger">
-            <i class="fa fa-sign-out-alt me-1" aria-hidden="true"></i> Đăng xuất JWT
+            <i class="fa fa-sign-out-alt me-1" aria-hidden="true"></i> Đăng xuất &amp; Thu hồi JWT
         </button>
     </div>
 
     <div id="dashboardAlert" class="alert alert-danger border-0 mb-4 d-none" role="alert" tabindex="-1"></div>
+    <div id="dashboardSuccess" class="alert alert-success border-0 mb-4 d-none" role="status"></div>
 
     <div class="row g-4 mb-4">
         <!-- Profile Card -->
@@ -78,10 +79,15 @@
                     <h2 id="jwtHeading" class="h6 fw-bold mb-0">
                         <i class="fa fa-key text-primary me-2" aria-hidden="true"></i>Nimbus JWT Token Inspector
                     </h2>
-                    <button id="copyTokenBtn" type="button" class="btn vh-btn-ghost btn-sm rounded-pill px-3 fw-semibold">
-                        <i class="fa fa-copy me-1" aria-hidden="true"></i>
-                        <span id="copyTokenLabel">Sao chép token</span>
-                    </button>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <button id="refreshTokenBtn" type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">
+                            <i class="fa fa-sync-alt me-1" aria-hidden="true"></i> Làm mới Token
+                        </button>
+                        <button id="copyTokenBtn" type="button" class="btn vh-btn-ghost btn-sm rounded-pill px-3 fw-semibold">
+                            <i class="fa fa-copy me-1" aria-hidden="true"></i>
+                            <span id="copyTokenLabel">Sao chép Access</span>
+                        </button>
+                    </div>
                 </div>
                 <div class="card-body p-4">
                     <div class="vh-jwt-legend mb-2" aria-hidden="true">
@@ -89,20 +95,71 @@
                         <span><i class="vh-legend-dot vh-legend-payload"></i>Payload</span>
                         <span><i class="vh-legend-dot vh-legend-signature"></i>Signature</span>
                     </div>
-                    <div id="jwtTokenDisplay" class="vh-jwt-token-box mb-3" tabindex="0" aria-label="JWT token"></div>
-                    <dl class="vh-jwt-meta-grid">
+                    <div id="jwtTokenDisplay" class="vh-jwt-token-box mb-3" tabindex="0" aria-label="JWT access token"></div>
+                    <dl class="vh-jwt-meta-grid mb-3">
                         <div class="vh-jwt-meta-item"><dt>Algorithm</dt><dd id="jwtAlg" class="vh-mono">-</dd></div>
                         <div class="vh-jwt-meta-item"><dt>Type</dt><dd id="jwtTyp" class="vh-mono">-</dd></div>
                         <div class="vh-jwt-meta-item"><dt>Subject (sub)</dt><dd id="jwtSub" class="vh-mono">-</dd></div>
                         <div class="vh-jwt-meta-item"><dt>Role Claim</dt><dd id="jwtRole" class="vh-mono">-</dd></div>
+                        <div class="vh-jwt-meta-item wide"><dt>Token ID (jti)</dt><dd id="jwtJti" class="vh-mono">-</dd></div>
                         <div class="vh-jwt-meta-item"><dt>Issued at (iat)</dt><dd id="jwtIat">-</dd></div>
                         <div class="vh-jwt-meta-item"><dt>Expires at (exp)</dt><dd id="jwtExp">-</dd></div>
                         <div class="vh-jwt-meta-item wide"><dt>Thời gian còn lại</dt><dd id="jwtCountdown" class="vh-mono" aria-live="off">-</dd></div>
                     </dl>
+
+                    <!-- Refresh Token Box -->
+                    <div class="border-top pt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                            <span class="small fw-bold text-secondary">Refresh Token (7 ngày · Rotation)</span>
+                            <button id="copyRefreshBtn" type="button" class="btn vh-btn-ghost btn-sm rounded-pill px-3 fw-semibold">
+                                <i class="fa fa-copy me-1" aria-hidden="true"></i>
+                                <span id="copyRefreshLabel">Sao chép Refresh</span>
+                            </button>
+                        </div>
+                        <div id="refreshTokenDisplay" class="vh-jwt-token-box" style="font-size:11.5px;max-height:76px;overflow:auto;" tabindex="0" aria-label="JWT refresh token">-</div>
+                    </div>
                 </div>
             </section>
         </div>
     </div>
+
+    <!-- Database Token Management -->
+    <section class="vh-card mb-4" aria-labelledby="tokensHeading">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h2 id="tokensHeading" class="h6 fw-bold mb-0">
+                    <i class="fa fa-database text-primary me-2" aria-hidden="true"></i>Quản lý Token trong Database (<code class="vh-mono">GET /users/tokens</code>)
+                </h2>
+                <span id="tokensSummaryBadge" class="vh-badge vh-badge-indigo">0 / 0 đang hoạt động</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button id="refreshTokensBtn" type="button" class="btn vh-btn-ghost btn-sm rounded-pill px-3 fw-semibold">
+                    <i class="fa fa-sync-alt me-1" aria-hidden="true"></i> Tải lại
+                </button>
+                <button id="revokeAllBtn" type="button" class="btn vh-btn-ghost btn-sm rounded-pill px-3 fw-semibold text-danger">
+                    <i class="fa fa-ban me-1" aria-hidden="true"></i> Thu hồi tất cả
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table vh-table align-middle mb-0">
+                <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Loại</th>
+                    <th scope="col">JTI</th>
+                    <th scope="col">Phát hành</th>
+                    <th scope="col">Hết hạn</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col" class="text-end">Hành động</th>
+                </tr>
+                </thead>
+                <tbody id="tokensTableBody">
+                <tr><td colspan="7" class="text-center text-muted py-4">Đang tải danh sách token...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 
     <!-- Users Directory -->
     <section class="vh-card" aria-labelledby="usersHeading">

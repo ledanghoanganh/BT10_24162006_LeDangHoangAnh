@@ -8,7 +8,12 @@
     {
       "name": "security.jwt.expiration-time",
       "type": "java.lang.Long",
-      "description": "JWT expiration time in milliseconds."
+      "description": "JWT access token expiration time in milliseconds."
+    },
+    {
+      "name": "security.jwt.refresh-expiration-time",
+      "type": "java.lang.Long",
+      "description": "JWT refresh token expiration time in milliseconds."
     }
   ]
 }

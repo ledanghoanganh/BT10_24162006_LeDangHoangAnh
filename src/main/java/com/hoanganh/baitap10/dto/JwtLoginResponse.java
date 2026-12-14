@@ -11,5 +11,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class JwtLoginResponse {
     private String token;
+    private String refreshToken;
     private long expiresIn;
+    private long refreshExpiresIn;
+    @Builder.Default
+    private String tokenType = "Bearer";
 }

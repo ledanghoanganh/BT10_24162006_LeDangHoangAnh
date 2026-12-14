@@ -36,6 +36,13 @@ public class GlobalExceptionHandler {
         return detail;
     }
 
+    @ExceptionHandler(JwtRevokedException.class)
+    public ProblemDetail handleJwtRevoked(JwtRevokedException ex) {
+        ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(401), ex.getMessage());
+        detail.setProperty("description", "The JWT token has been revoked");
+        return detail;
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     public ProblemDetail handleBadCredentials(BadCredentialsException ex) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(401), ex.getMessage());

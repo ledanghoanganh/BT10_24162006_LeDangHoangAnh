@@ -1,6 +1,6 @@
 -- ============================================================================
 -- SCHEMA CƠ SỞ DỮ LIỆU VIDEOHUB (MySQL 8+)
--- Dự án: BT9_P2_24162006_LeDangHoangAnh
+-- Dự án: BT10_24162006_LeDangHoangAnh
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS BanHang
@@ -89,4 +89,25 @@ CREATE TABLE IF NOT EXISTS otp_tokens (
     created_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     INDEX idx_otp_email_type (email, type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 7. Bảng jwt_tokens (Quản lý Access Token & Refresh Token, Revoke & Rotation)
+CREATE TABLE IF NOT EXISTS jwt_tokens (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    jti VARCHAR(64) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    token_type VARCHAR(20) NOT NULL,
+    family_id VARCHAR(64) NOT NULL,
+    user_id INT NOT NULL,
+    issued_at DATETIME(6) NOT NULL,
+    expires_at DATETIME(6) NOT NULL,
+    revoked BIT(1) NOT NULL DEFAULT b'0',
+    revoked_at DATETIME(6) NULL,
+    revoke_reason VARCHAR(120) NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_jwt_tokens_jti UNIQUE (jti),
+    CONSTRAINT uk_jwt_tokens_hash UNIQUE (token_hash),
+    INDEX idx_jwt_tokens_user_type (user_id, token_type),
+    INDEX idx_jwt_tokens_family (family_id),
+    CONSTRAINT fk_jwt_tokens_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
