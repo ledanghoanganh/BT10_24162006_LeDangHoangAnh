@@ -1,67 +1,92 @@
-# BT9_P2_24162006_LeDangHoangAnh — VideoHub (Spring Boot 4 + Spring Security 7 + MapStruct + Thymeleaf Layout Dialect)
+# BT10 — VideoHub & Nimbus JOSE + JWT Portal
+
+Dự án Bài tập 10 môn **Lập trình Web (WEPR330479 — HCMUTE)**, phát triển trên nền tảng **VideoHub** (`com.hoanganh.baitap10`) kết hợp **Stateless JWT Authentication** bằng thư viện **Nimbus JOSE + JWT** (`com.nimbusds:nimbus-jose-jwt`) theo chuẩn RFC 7519.
 
 - **Sinh viên thực hiện:** Lê Đặng Hoàng Anh — MSSV: `24162006`
+- **Package gốc:** `com.hoanganh.baitap10`
 - **Công nghệ chính:**
-  - Spring Boot `4.2.0` · Java `21`
-  - Spring Security `7` (`CustomUserDetails`, `DaoAuthenticationProvider`, `AuthenticationManager`, `maximumSessions(1)`)
-  - Spring Data JPA / Hibernate · MySQL (chạy thật) · H2 in-memory (kiểm thử tự động)
-  - MapStruct `1.6.3` (`UserMapper`, `ProductMapper`) + Lombok
-  - Thymeleaf + Thymeleaf Layout Dialect (`layout:decorate`) + `thymeleaf-extras-springsecurity6`
-  - Cloudinary SDK (upload/xóa ảnh sản phẩm & avatar) · Spring Mail (OTP)
+  - Java `21` · Spring Boot `4.2.0`
+  - Spring Security `7` (Dual SecurityFilterChain: Stateless JWT API + Session/Form Login)
+  - **Nimbus JOSE + JWT `9.37.3`** (HS256 — thay thế JJWT)
+  - Spring Data JPA / Hibernate · MySQL (chạy thực tế) · H2 in-memory (kiểm thử tự động)
+  - MapStruct `1.6.3` + Lombok
+  - Thymeleaf + Thymeleaf Layout Dialect + `thymeleaf-extras-springsecurity6` + Bootstrap `5.3.3`
+  - Giao diện đồng nhất **Light Glassmorphism + Trust Blue (`#2563EB`)** (`ui-ux-pro-max`)
+  - Cloudinary SDK (upload ảnh) · Spring Mail (OTP)
 
 ---
 
-## 1. Tổng quan chức năng
+## 1. Tính năng tích hợp
 
-- **Custom Login (`username` hoặc `email`):** Đăng nhập linh hoạt bằng `username` hoặc `email`, sử dụng `CustomUserDetails` hiển thị trực tiếp **Avatar**, **Họ tên (`fullName`)**, **Username**, **Email** và **Role** trên `header.html` thông qua `#authentication.principal`.
-- **Xác thực OTP lưu Database (`OtpToken`):** Đăng ký tài khoản (`/register`), gửi OTP 6 số hash BCrypt qua email (hết hạn 5 phút, tối đa 5 lần thử), xác nhận OTP (`/verify-otp`), gửi lại OTP (`/resend-register-otp`), và quên mật khẩu (`/forgot-password` → `/reset-password`).
-- **Quản lý Sản phẩm (`Product`):** Quan hệ `1 User - N Product`, CRUD đầy đủ, tìm kiếm & phân trang (`/products`), upload & xóa ảnh trên Cloudinary, phân quyền chỉnh sửa/xóa theo chủ sở hữu hoặc `ROLE_ADMIN`/`ROLE_MANAGER`.
-- **Thống kê & Quản lý User:** Đếm tổng số User & Product trên Trang chủ (`/home`) và Dashboard (`/admin/dashboard`), đồng thời hiển thị số lượng Product của từng User trong bảng Quản lý Người dùng (`/admin/users`).
-- **Bảo toàn toàn bộ tính năng VideoHub:** Quản lý Category, Video, User, Profile cá nhân, đa ngôn ngữ `VI | EN`.
+### A. Nimbus JOSE + JWT & Stateless APIs (Bài tập 10)
+- **Ký & xác thực JWT (`JwtService`):** Tạo và kiểm tra chữ ký HS256 bằng `SignedJWT`, `MACSigner`, `MACVerifier` (Nimbus), nhúng thêm các claim `uid`, `email`, `fullName`, `role`.
+- **Filter bảo mật (`JwtAuthenticationFilter`):** `OncePerRequestFilter` đọc header `Authorization: Bearer <token>`, xác thực và gán `SecurityContextHolder`.
+- **Xử lý lỗi chuẩn RFC 7807 (`GlobalExceptionHandler`):** Trả JSON `ProblemDetail` cho các lỗi JWT (`JwtSignatureException`, `JwtExpiredException`, `JwtMalformedException` -> `401`) và Security (`BadCredentialsException` -> `401`, `AccountStatusException` / `AccessDeniedException` -> `403`, trùng email/username -> `409`).
+- **Giao diện JWT Portal (`/jwt-login`, `/user/profile`):**
+  - Trang đăng nhập / đăng ký JWT qua AJAX (`POST /auth/login`, `POST /auth/signup`) có nút điền nhanh tài khoản mẫu.
+  - Trang **JWT Profile & Nimbus Inspector** (`/user/profile`) hiển thị thông tin từ `GET /users/me`, tô màu 3 phần `Header.Payload.Signature`, giải mã claim, đếm ngược thời gian hết hạn theo thời gian thực, sao chép token và xem danh sách người dùng (`GET /users/`).
+
+| Method | Endpoint | Mô tả | Xác thực |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/auth/signup` | Đăng ký tài khoản mới (BCrypt, kích hoạt ngay) | Công khai |
+| `POST` | `/auth/login` | Đăng nhập bằng `email` hoặc `username`, trả `{ token, expiresIn }` | Công khai |
+| `GET` | `/users/me` | Lấy thông tin người dùng hiện tại từ JWT | `Bearer <token>` |
+| `GET` | `/users/` | Lấy danh sách toàn bộ người dùng | `Bearer <token>` |
+| `GET` | `/jwt-login` | Giao diện đăng nhập / đăng ký JWT (AJAX) | Công khai |
+| `GET` | `/user/profile` | Giao diện hồ sơ & Nimbus JWT Token Inspector | Công khai (AJAX gọi API có JWT) |
+
+### B. Hệ thống VideoHub gốc
+- Đăng nhập Form/Session bằng `username` hoặc `email` (`/login`), quên mật khẩu & xác thực OTP qua Email (`/register`, `/verify-otp`, `/forgot-password`, `/reset-password`).
+- Quản lý Sản phẩm (`/products`), Video YouTube (`/video`, `/video/upload`), Danh mục (`/admin/categories`), Người dùng (`/admin/users`), Dashboard (`/admin/dashboard`) và đa ngôn ngữ `VI | EN`.
 
 ---
 
-## 2. Thông tin tài khoản test
-
-> Form `/login` hỗ trợ đăng nhập bằng **Username hoặc Email** (`name="username"`).
+## 2. Tài khoản test nhanh
 
 | Loại tài khoản | Username | Email | Mật khẩu | Vai trò |
 | :--- | :--- | :--- | :--- | :--- |
-| **Admin mẫu** | `admin` | `admin@videohub.vn` | `123456` | `ROLE_ADMIN` |
-| **Manager mẫu** | `manager01` | `manager01@videohub.vn` | `123456` | `ROLE_MANAGER` |
-| **User mẫu** | `user01` | `user01@gmail.com` | `123456` | `ROLE_USER` |
-| **Tài khoản mới** | Tự đăng ký tại `/register` | Email của bạn | Tự đặt | `ROLE_USER` (cần xác thực OTP) |
-
-> Trang `/login` có sẵn các nút **Tài khoản test nhanh** ngay dưới dòng *"Chưa có tài khoản? Đăng ký ngay"* — bấm vào để tự động điền Username/Email và Mật khẩu.
+| **Admin** | `admin` | `admin@videohub.vn` | `123456` | `ROLE_ADMIN` |
+| **Manager** | `manager01` | `manager01@videohub.vn` | `123456` | `ROLE_MANAGER` |
+| **User** | `user01` | `user01@gmail.com` | `123456` | `ROLE_USER` |
 
 ---
 
-## 3. Hướng dẫn cấu hình, import Database & chạy ứng dụng
+## 3. Cấu hình & Chạy ứng dụng (IntelliJ Ultimate)
 
-1. *(Tùy chọn cho người chấm điểm)* Import cấu trúc bảng và dữ liệu mẫu vào MySQL bằng 2 file trong thư mục `database/`:
-   - Chạy `database/schema.sql` để tạo database `BanHang` và các bảng (`roles`, `users`, `categories`, `videos`, `products`, `otp_tokens`).
-   - Chạy `database/seed_data.sql` để nạp sẵn tài khoản mẫu (`admin`, `manager01`, `user01`), danh mục, video YouTube và sản phẩm mẫu.
-2. Tạo file `.env` từ `.env.example` (ngang cấp `pom.xml`) và cấu hình `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SMTP_*`, `CLOUDINARY_*`.
-2. Chạy ứng dụng:
-   ```bash
-   mvn spring-boot:run
-   ```
-   Hoặc chạy class `com.hoanganh.baitap9.Baitap9Application` trong IDE.
-3. Truy cập:
-   - Đăng nhập: `http://localhost:8080/login`
-   - Trang chủ: `http://localhost:8080/home`
-   - Quản lý Sản phẩm: `http://localhost:8080/products`
-   - Dashboard Admin: `http://localhost:8080/admin/dashboard`
+1. Mở thư mục `BT10` bằng **IntelliJ IDEA Ultimate** và chọn **Reload All Maven Projects**.
+2. Kiểm tra hoặc tạo file `.env` từ `.env.example` (ngang cấp `pom.xml`):
+   - Điền thông tin MySQL: `DB_URL`, `DB_USER`, `DB_PASSWORD`.
+   - *(Tùy chọn)* Điền `SMTP_*` và `CLOUDINARY_*` nếu dùng gửi email OTP / upload ảnh Cloudinary.
+   - *(Tùy chọn)* Có thể ghi đè `JWT_SECRET_KEY` và `JWT_EXPIRATION_TIME` (mặc định đã cấu hình sẵn trong `application.properties`).
+3. *(Tùy chọn)* Import schema và dữ liệu mẫu vào MySQL bằng `database/schema.sql` và `database/seed_data.sql` (hoặc để Hibernate + `DataInitializer` tự tạo và seed dữ liệu mẫu khi khởi động).
+4. Chạy class `com.hoanganh.baitap10.Baitap10Application` trong IntelliJ (hoặc chạy `mvn spring-boot:run`).
+5. Truy cập:
+   - Trang chủ VideoHub: `http://localhost:8080/home`
+   - JWT Auth Portal: `http://localhost:8080/jwt-login`
+   - JWT Profile & Inspector: `http://localhost:8080/user/profile`
+   - Đăng nhập Session: `http://localhost:8080/login`
+
+### Ví dụ gọi API nhanh bằng `curl` / Postman
+```bash
+# 1. Đăng nhập lấy JWT
+curl -X POST http://localhost:8080/auth/login \
+  -H "Content-Type: application/json" \
+  -d "{\"email\":\"user01@gmail.com\",\"password\":\"123456\"}"
+
+# 2. Gọi API bảo vệ với Bearer Token
+curl http://localhost:8080/users/me \
+  -H "Authorization: Bearer <TOKEN_NHAN_DUOC>"
+```
 
 ---
 
-## 4. Hướng dẫn kiểm thử
+## 4. Kiểm thử tự động (H2 in-memory)
 
-### Kiểm thử tự động (H2 in-memory, không cần MySQL)
 ```bash
 mvn clean test
 ```
-Bao gồm 3 bộ test:
-- `Baitap9ApplicationTests`: Kiểm tra khởi động context Spring Boot.
-- `SecurityLoginTests`: Kiểm tra seed dữ liệu (`admin`, `user01`, `Product` mẫu), Custom Login bằng `username` và `email`, hiển thị `fullName`/`avatar`/`email`/`role` trên `header.html`, phân quyền `ROLE_ADMIN`/`ROLE_USER`, và `POST /logout`.
-- `ProductAndOtpTests`: Kiểm tra `OtpService` (hash BCrypt, giới hạn 5 lần thử, dùng 1 lần), `ProductService` + `ProductMapper` + `ProductController` (CRUD, tìm kiếm, phân trang, đếm tổng Product & số Product theo từng User).
+
+Bao gồm các bộ test trong `src/test/java/com/hoanganh/baitap10/`:
+- `JwtServiceTest`: Kiểm tra tạo/xác thực token Nimbus HS256, lỗi sai chữ ký, hết hạn, sai định dạng, khác user.
+- `JwtApiSecurityTests`: Kiểm tra tích hợp `/auth/signup`, `/auth/login`, `/users/me`, `/users/`, trả `401` khi thiếu/sai token và render `/jwt-login`, `/user/profile`.
+- `Baitap10ApplicationTests`, `SecurityLoginTests`, `ProductAndOtpTests`, `VideoYoutubeTests`: Kiểm tra các chức năng nền của VideoHub.
