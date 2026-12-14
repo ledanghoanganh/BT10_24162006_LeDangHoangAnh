@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title layout:title-pattern="$CONTENT_TITLE - $LAYOUT_TITLE">VideoHub Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/videohub-theme.css}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <a href="#main-content" class="vh-skip-link">Bỏ qua đến nội dung chính</a>
+    <header th:replace="~{fragments/header :: header}"></header>
+
+    <div class="d-flex flex-grow-1">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <div th:replace="~{fragments/sidebar :: mobile-sidebar}"></div>
+        <main id="main-content" tabindex="-1" class="vh-main-canvas flex-grow-1 p-3 p-md-4">
+            <div class="vh-main-inner" layout:fragment="content"></div>
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+    <div th:replace="~{fragments/modal :: confirm-modal}"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/videohub-ui.js}" defer></script>
+    <th:block layout:fragment="scripts"></th:block>
+</body>
+</html>

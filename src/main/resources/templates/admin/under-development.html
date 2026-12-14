@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout-admin.html}">
+<head>
+    <title th:text="|${featureTitle} - Quản trị hệ thống|">Đang phát triển</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <nav aria-label="Breadcrumb">
+        <ol class="vh-breadcrumb">
+            <li><a th:href="@{/admin/dashboard}"><i class="fa fa-chart-line me-1" aria-hidden="true"></i>Dashboard</a></li>
+            <li class="vh-bc-sep" aria-hidden="true">/</li>
+            <li class="active" aria-current="page" th:text="${featureTitle}">Tính năng</li>
+        </ol>
+    </nav>
+
+    <div class="vh-page-header">
+        <div class="vh-title-group">
+            <div class="vh-title-icon vh-icon-amber" aria-hidden="true">
+                <i class="fa fa-cogs"></i>
+            </div>
+            <div>
+                <h1 class="vh-page-title">[[${featureTitle}]]</h1>
+                <p class="vh-page-subtitle">Nơi bạn có thể quản lý hệ thống của mình</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card vh-card vh-empty-state">
+        <div class="vh-title-icon vh-title-icon-lg vh-icon-indigo mx-auto mb-3" aria-hidden="true">
+            <i class="fa fa-cogs"></i>
+        </div>
+        <h2 class="h4 fw-bold mb-2">Tính năng đang được phát triển</h2>
+        <p class="text-muted mx-auto mb-4" style="max-width: 520px;">
+            Chức năng <strong>[[${featureTitle}]]</strong> hiện đang trong quá trình xây dựng và sẽ sớm được ra mắt trong các phiên bản cập nhật tiếp theo.
+        </p>
+        <div>
+            <a th:href="@{/admin/categories}" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
+                <i class="fa fa-arrow-left me-1" aria-hidden="true"></i> Quay lại Quản lý Danh mục
+            </a>
+        </div>
+    </div>
+</section>
+</body>
+</html>

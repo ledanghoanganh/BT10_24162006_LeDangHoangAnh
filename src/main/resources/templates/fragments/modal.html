@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="confirm-modal">
+    <div class="modal fade" id="vhConfirmModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="vhConfirmTitle">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-bottom px-4 py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="vh-title-icon vh-title-icon-sm vh-icon-rose" aria-hidden="true">
+                            <i class="fa fa-triangle-exclamation"></i>
+                        </span>
+                        <h5 class="modal-title fw-bold mb-0" id="vhConfirmTitle">Xác nhận thao tác</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng hộp thoại"></button>
+                </div>
+                <div class="modal-body px-4 py-3 text-secondary" id="vhConfirmMessage">
+                    Bạn có chắc chắn muốn thực hiện thao tác này?
+                </div>
+                <div class="modal-footer border-top px-4 py-3 bg-light" style="border-radius: 0 0 16px 16px;">
+                    <button type="button" class="btn vh-btn-ghost rounded-pill px-3 fw-semibold" data-bs-dismiss="modal">
+                        Hủy bỏ
+                    </button>
+                    <button type="button" id="vhConfirmActionBtn" class="btn btn-danger rounded-pill px-4 fw-semibold">
+                        <i class="fa fa-trash me-1" aria-hidden="true"></i> Xác nhận xóa
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

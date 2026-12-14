@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{admin/layout-admin.html}">
+<head>
+    <title>Dashboard - Bảng điều khiển</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <nav aria-label="Breadcrumb">
+        <ol class="vh-breadcrumb">
+            <li><a th:href="@{/home}"><i class="fa fa-home me-1" aria-hidden="true"></i>Trang chủ</a></li>
+            <li class="vh-bc-sep" aria-hidden="true">/</li>
+            <li class="active" aria-current="page">Dashboard Quản trị</li>
+        </ol>
+    </nav>
+
+    <div class="vh-page-header">
+        <div class="vh-title-group">
+            <div class="vh-title-icon vh-icon-indigo" aria-hidden="true">
+                <i class="fa fa-chart-line"></i>
+            </div>
+            <div>
+                <h1 class="vh-page-title">Bảng điều khiển Quản trị</h1>
+                <p class="vh-page-subtitle">Tổng quan số liệu người dùng, sản phẩm, danh mục và video trên hệ thống</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/admin/categories/add}" class="btn vh-btn-ghost btn-sm rounded-pill px-3 fw-semibold">
+                <i class="fa fa-plus me-1 text-primary" aria-hidden="true"></i> Thêm danh mục
+            </a>
+            <a th:href="@{/admin/video/add}" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">
+                <i class="fa fa-cloud-upload-alt me-1" aria-hidden="true"></i> Thêm video
+            </a>
+        </div>
+    </div>
+
+    <!-- Actionable KPI Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}" class="vh-kpi-link h-100">
+                <div class="card vh-kpi-card h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-muted fw-semibold">Tổng Users</div>
+                            <div class="fs-2 fw-bold vh-tabular" th:text="${userCount}">0</div>
+                        </div>
+                        <div class="vh-title-icon vh-icon-indigo" aria-hidden="true"><i class="fa fa-users"></i></div>
+                    </div>
+                </div>
+            </a>
+            <div sec:authorize="!hasRole('ADMIN')" class="card vh-kpi-card h-100">
+                <div class="card-body d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="small text-muted fw-semibold">Tổng Users</div>
+                        <div class="fs-2 fw-bold vh-tabular" th:text="${userCount}">0</div>
+                    </div>
+                    <div class="vh-title-icon vh-icon-indigo" aria-hidden="true"><i class="fa fa-users"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <a th:href="@{/products}" class="vh-kpi-link h-100">
+                <div class="card vh-kpi-card vh-kpi-emerald h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-muted fw-semibold">Tổng Products</div>
+                            <div class="fs-2 fw-bold vh-tabular" th:text="${productCount}">0</div>
+                        </div>
+                        <div class="vh-title-icon vh-icon-emerald" aria-hidden="true"><i class="fa fa-box"></i></div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <a th:href="@{/admin/categories/searchpaginated}" class="vh-kpi-link h-100">
+                <div class="card vh-kpi-card vh-kpi-sky h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-muted fw-semibold">Tổng Categories</div>
+                            <div class="fs-2 fw-bold vh-tabular" th:text="${categoryCount}">0</div>
+                        </div>
+                        <div class="vh-title-icon vh-icon-sky" aria-hidden="true"><i class="fa fa-folder-open"></i></div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <a th:href="@{/admin/videos}" class="vh-kpi-link h-100">
+                <div class="card vh-kpi-card vh-kpi-rose h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-muted fw-semibold">Tổng Videos</div>
+                            <div class="fs-2 fw-bold vh-tabular" th:text="${videoCount}">0</div>
+                        </div>
+                        <div class="vh-title-icon vh-icon-rose" aria-hidden="true"><i class="fa fa-video"></i></div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Access Tiles -->
+    <div class="card vh-card">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h2 class="h6 mb-0 fw-semibold vh-heading">
+                <i class="fa fa-bolt me-2 text-primary" aria-hidden="true"></i>Truy cập nhanh
+            </h2>
+            <span class="small text-muted">Chọn phân hệ quản trị để thao tác</span>
+        </div>
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-md-6 col-xl-3">
+                    <a th:href="@{/products}" class="vh-quick-tile">
+                        <span class="vh-title-icon vh-title-icon-sm vh-icon-emerald" aria-hidden="true">
+                            <i class="fa fa-box"></i>
+                        </span>
+                        <div>
+                            <div class="fw-semibold">Quản lý Sản phẩm</div>
+                            <div class="small text-muted">CRUD &amp; Cloudinary</div>
+                        </div>
+                        <i class="fa fa-arrow-right vh-quick-arrow" aria-hidden="true"></i>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-xl-3" sec:authorize="hasRole('ADMIN')">
+                    <a th:href="@{/admin/users}" class="vh-quick-tile">
+                        <span class="vh-title-icon vh-title-icon-sm vh-icon-indigo" aria-hidden="true">
+                            <i class="fa fa-users"></i>
+                        </span>
+                        <div>
+                            <div class="fw-semibold">Quản lý Người dùng</div>
+                            <div class="small text-muted">Phân quyền &amp; trạng thái</div>
+                        </div>
+                        <i class="fa fa-arrow-right vh-quick-arrow" aria-hidden="true"></i>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <a th:href="@{/admin/categories/searchpaginated}" class="vh-quick-tile">
+                        <span class="vh-title-icon vh-title-icon-sm vh-icon-sky" aria-hidden="true">
+                            <i class="fa fa-folder-open"></i>
+                        </span>
+                        <div>
+                            <div class="fw-semibold">Quản lý Danh mục</div>
+                            <div class="small text-muted">Tìm kiếm &amp; phân trang</div>
+                        </div>
+                        <i class="fa fa-arrow-right vh-quick-arrow" aria-hidden="true"></i>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <a th:href="@{/admin/videos}" class="vh-quick-tile">
+                        <span class="vh-title-icon vh-title-icon-sm vh-icon-rose" aria-hidden="true">
+                            <i class="fa fa-video"></i>
+                        </span>
+                        <div>
+                            <div class="fw-semibold">Quản lý Video</div>
+                            <div class="small text-muted">YouTube &amp; MP4</div>
+                        </div>
+                        <i class="fa fa-arrow-right vh-quick-arrow" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

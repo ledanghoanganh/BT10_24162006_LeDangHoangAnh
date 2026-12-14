@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout.html}">
+<head>
+    <title th:text="${video.title}">Chi tiết Video</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <div style="max-width: 980px;" class="mx-auto">
+        <nav aria-label="Breadcrumb">
+            <ol class="vh-breadcrumb">
+                <li><a th:href="@{/home}"><i class="fa fa-home me-1" aria-hidden="true"></i>Trang chủ</a></li>
+                <li class="vh-bc-sep" aria-hidden="true">/</li>
+                <li><a th:href="@{/video}">Kênh Video</a></li>
+                <li class="vh-bc-sep" aria-hidden="true">/</li>
+                <li class="active text-truncate" style="max-width: 320px;" aria-current="page" th:text="${video.title}">Chi tiết</li>
+            </ol>
+        </nav>
+
+        <div class="vh-player-shell mb-4">
+            <div class="ratio ratio-16x9" th:if="${video.youtubeVideo}">
+                <iframe th:src="${video.youtubeEmbedUrl}"
+                        th:title="${video.title}"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allowfullscreen></iframe>
+            </div>
+            <th:block th:unless="${video.youtubeVideo}">
+                <video th:if="${!#strings.isEmpty(video.videoPath) and !video.videoPath.startsWith('http')}"
+                       controls preload="metadata" th:poster="@{/image(fname=${video.poster})}">
+                    <source th:src="@{/video/stream(fname=${video.videoPath})}" type="video/mp4">
+                    Trình duyệt của bạn không hỗ trợ thẻ video HTML5.
+                </video>
+                <video th:unless="${!#strings.isEmpty(video.videoPath) and !video.videoPath.startsWith('http')}"
+                       controls preload="metadata" th:poster="${video.poster}">
+                    <source th:src="${!#strings.isEmpty(video.videoPath) and video.videoPath.startsWith('http') ? video.videoPath : 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}"
+                            type="video/mp4">
+                    Trình duyệt của bạn không hỗ trợ thẻ video HTML5.
+                </video>
+            </th:block>
+        </div>
+
+        <div class="card vh-card mb-4">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-3" th:text="${video.title}">Title</h1>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-3 border-bottom gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-3 text-muted small vh-tabular">
+                        <span th:if="${video.youtubeVideo}" class="vh-badge vh-badge-danger">
+                            <i class="fa-brands fa-youtube" aria-hidden="true"></i>YouTube
+                        </span>
+                        <span th:unless="${video.youtubeVideo}" class="vh-badge vh-badge-indigo">
+                            <i class="fa fa-film" aria-hidden="true"></i>Video Upload
+                        </span>
+                        <span><i class="fa fa-eye me-1 text-primary" aria-hidden="true"></i> <strong>[[${video.views}]]</strong> lượt xem</span>
+                        <span><i class="fa fa-calendar me-1 text-primary" aria-hidden="true"></i> Ngày đăng: <strong>[[${video.createdDate}]]</strong></span>
+                    </div>
+                    <a th:if="${video.user != null}" th:href="@{/video(userId=${video.user.id})}"
+                       class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                        <i class="fa fa-th me-1" aria-hidden="true"></i> Video của [[${video.user.fullname}]]
+                    </a>
+                </div>
+
+                <div class="d-flex align-items-center mb-3 gap-3">
+                    <div class="vh-author-avatar"
+                         th:text="${video.user != null and !#strings.isEmpty(video.user.fullname) ? #strings.substring(video.user.fullname, 0, 1) : 'U'}">U</div>
+                    <div>
+                        <h2 class="h6 mb-0 fw-bold" th:text="${video.user != null ? video.user.fullname : 'Admin'}">Admin</h2>
+                        <small class="text-muted" th:text="${video.user != null ? video.user.email : ''}"></small>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-light rounded-3 border">
+                    <h3 class="h6 fw-bold mb-2">Mô tả video</h3>
+                    <p class="mb-0 text-secondary" style="white-space: pre-line;"
+                       th:text="${!#strings.isEmpty(video.description) ? video.description : 'Không có mô tả cho video này.'}">Mô tả</p>
+                </div>
+
+                <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between gap-2">
+                    <a th:href="@{/video}" class="btn vh-btn-ghost rounded-pill px-3 fw-semibold">
+                        <i class="fa fa-arrow-left me-1" aria-hidden="true"></i> Quay lại kênh video
+                    </a>
+                    <a th:href="@{/home}" class="btn btn-primary rounded-pill px-3 fw-semibold">
+                        <i class="fa fa-home me-1" aria-hidden="true"></i> Về Trang chủ
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

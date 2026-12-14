@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout-auth.html}">
+<head>
+    <title>JWT Auth Portal (Nimbus HS256)</title>
+</head>
+<body>
+<div layout:fragment="content" class="vh-jwt-shell">
+
+    <!-- Left Showcase (Desktop) -->
+    <section class="d-none d-lg-block pe-lg-3" aria-labelledby="jwtBrandTitle">
+        <span class="vh-jwt-brand-badge mb-3">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/>
+                <rect x="9.5" y="10.5" width="5" height="4" rx="1"/>
+                <path d="M10.5 10.5V9a1.5 1.5 0 013 0v1.5"/>
+            </svg>
+        </span>
+        <h1 id="jwtBrandTitle" class="h2 fw-bold mb-2">JWT Auth Portal</h1>
+        <p class="text-muted mb-4">Xác thực Stateless với <strong>Spring Boot 4</strong>, <strong>Spring Security 7</strong> và <strong>Nimbus JOSE + JWT (HS256)</strong> trên nền tảng VideoHub.</p>
+        <ul class="list-unstyled d-grid gap-3 mb-0">
+            <li class="d-flex gap-3 align-items-start">
+                <span class="vh-jwt-feature-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M15 7a4 4 0 11-3.9 4.9L4 19v2h3v-2h2v-2h2l1.9-1.9A4 4 0 0115 7z"/>
+                    </svg>
+                </span>
+                <div>
+                    <strong class="d-block">Nimbus JOSE + JWT (HS256)</strong>
+                    <span class="small text-muted">Ký và xác thực chữ ký theo chuẩn RFC 7519.</span>
+                </div>
+            </li>
+            <li class="d-flex gap-3 align-items-start">
+                <span class="vh-jwt-feature-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 5h18l-7 8v6l-4 2v-8L3 5z"/>
+                    </svg>
+                </span>
+                <div>
+                    <strong class="d-block">Stateless Security Filter</strong>
+                    <span class="small text-muted">Xác thực Bearer Token qua OncePerRequestFilter cho API /users/**.</span>
+                </div>
+            </li>
+            <li class="d-flex gap-3 align-items-start">
+                <span class="vh-jwt-feature-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <ellipse cx="12" cy="6" rx="7" ry="3"/>
+                        <path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/>
+                        <path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>
+                    </svg>
+                </span>
+                <div>
+                    <strong class="d-block">Dùng chung CSDL VideoHub</strong>
+                    <span class="small text-muted">Đăng nhập trực tiếp bằng tài khoản MySQL hiện có (BCrypt).</span>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+    <!-- Right Glass Auth Card -->
+    <section class="card vh-auth-card border-0 mx-auto" style="width: 100%; max-width: 460px;">
+        <div class="card-body p-4 p-md-5">
+            <div class="vh-jwt-tabs" role="tablist" aria-label="Đăng nhập hoặc đăng ký JWT">
+                <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="panel-login" class="vh-jwt-tab">Đăng nhập JWT</button>
+                <button type="button" role="tab" id="tab-signup" aria-selected="false" aria-controls="panel-signup" class="vh-jwt-tab" tabindex="-1">Đăng ký</button>
+            </div>
+
+            <!-- Login Panel -->
+            <div id="panel-login" role="tabpanel" aria-labelledby="tab-login">
+                <h2 class="h4 fw-bold mb-1">Đăng nhập Stateless</h2>
+                <p class="text-muted small mb-3">Nhận Bearer Token từ <code class="vh-mono">POST /auth/login</code>.</p>
+
+                <div id="loginAlert" class="alert alert-danger py-2 small border-0 d-none" role="alert" tabindex="-1"></div>
+
+                <form id="loginForm" novalidate>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email hoặc Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa fa-user" aria-hidden="true"></i></span>
+                            <input type="text" id="email" name="email" class="form-control"
+                                   autocomplete="username" placeholder="user01@gmail.com hoặc admin" required aria-describedby="emailError">
+                        </div>
+                        <div id="emailError" class="small text-danger mt-1 d-none"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Mật khẩu</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa fa-lock" aria-hidden="true"></i></span>
+                            <input type="password" id="password" name="password" class="form-control"
+                                   autocomplete="current-password" placeholder="Nhập mật khẩu" required aria-describedby="passwordError">
+                            <button type="button" class="btn vh-password-toggle"
+                                    data-vh-password-toggle="#password"
+                                    aria-label="Hiện mật khẩu" aria-pressed="false">
+                                <i class="fa fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div id="passwordError" class="small text-danger mt-1 d-none"></div>
+                    </div>
+
+                    <button id="Login" type="submit" class="btn btn-primary rounded-pill w-100 py-2 fw-semibold mt-1">
+                        <i class="fa fa-key me-1" aria-hidden="true"></i> Đăng nhập &amp; Lấy JWT
+                    </button>
+                </form>
+
+                <!-- Quick fill demo accounts -->
+                <div class="border-top pt-3 mt-4">
+                    <div class="small fw-semibold text-secondary mb-2 text-center">
+                        <i class="fa fa-bolt me-1 text-primary" aria-hidden="true"></i> Tài khoản test nhanh
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="vh-demo-account-btn" onclick="fillJwtDemoAccount('admin', '123456')">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="vh-badge vh-badge-rose">ADMIN</span>
+                                <code class="vh-mono text-dark">admin</code>
+                            </span>
+                            <small class="text-muted vh-mono">123456</small>
+                        </button>
+                        <button type="button" class="vh-demo-account-btn" onclick="fillJwtDemoAccount('manager01', '123456')">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="vh-badge vh-badge-warning">MANAGER</span>
+                                <code class="vh-mono text-dark">manager01</code>
+                            </span>
+                            <small class="text-muted vh-mono">123456</small>
+                        </button>
+                        <button type="button" class="vh-demo-account-btn" onclick="fillJwtDemoAccount('user01@gmail.com', '123456')">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="vh-badge vh-badge-indigo">USER</span>
+                                <code class="vh-mono text-dark">user01@gmail.com</code>
+                            </span>
+                            <small class="text-muted vh-mono">123456</small>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Signup Panel -->
+            <div id="panel-signup" role="tabpanel" aria-labelledby="tab-signup" hidden>
+                <h2 class="h4 fw-bold mb-1">Tạo tài khoản JWT</h2>
+                <p class="text-muted small mb-3">Gọi <code class="vh-mono">POST /auth/signup</code> và kích hoạt ngay.</p>
+
+                <div id="signupAlert" class="alert alert-danger py-2 small border-0 d-none" role="alert" tabindex="-1"></div>
+
+                <form id="signupForm" novalidate>
+                    <div class="mb-3">
+                        <label for="regFullName" class="form-label">Họ và tên</label>
+                        <input type="text" id="regFullName" name="fullName" class="form-control"
+                               autocomplete="name" placeholder="Nguyễn Văn A" required aria-describedby="regFullNameError">
+                        <div id="regFullNameError" class="small text-danger mt-1 d-none"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="regEmail" class="form-label">Email</label>
+                        <input type="email" id="regEmail" name="email" class="form-control"
+                               autocomplete="email" placeholder="name@example.com" required aria-describedby="regEmailError">
+                        <div id="regEmailError" class="small text-danger mt-1 d-none"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="regPassword" class="form-label">Mật khẩu</label>
+                        <div class="input-group">
+                            <input type="password" id="regPassword" name="password" class="form-control"
+                                   autocomplete="new-password" placeholder="Tối thiểu 6 ký tự" required aria-describedby="regPasswordError">
+                            <button type="button" class="btn vh-password-toggle"
+                                    data-vh-password-toggle="#regPassword"
+                                    aria-label="Hiện mật khẩu" aria-pressed="false">
+                                <i class="fa fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div id="regPasswordError" class="small text-danger mt-1 d-none"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="regImages" class="form-label">Ảnh đại diện <span class="text-muted fw-normal">(không bắt buộc)</span></label>
+                        <input type="url" id="regImages" name="images" class="form-control"
+                               autocomplete="off" placeholder="https://example.com/avatar.jpg">
+                    </div>
+                    <button id="Signup" type="submit" class="btn btn-primary rounded-pill w-100 py-2 fw-semibold">
+                        <i class="fa fa-user-plus me-1" aria-hidden="true"></i> Tạo tài khoản
+                    </button>
+                </form>
+            </div>
+
+            <div class="text-center mt-3 pt-2 border-top small text-muted">
+                <a th:href="@{/login}" class="text-decoration-none fw-semibold">
+                    <i class="fa fa-arrow-left me-1" aria-hidden="true"></i> Quay lại Đăng nhập Session (VideoHub)
+                </a>
+            </div>
+        </div>
+    </section>
+</div>
+
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script th:src="@{/js/jwt-portal.js}"></script>
+</th:block>
+</body>
+</html>

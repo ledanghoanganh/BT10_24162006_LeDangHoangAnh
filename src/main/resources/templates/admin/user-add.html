@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout-admin.html}">
+<head>
+    <title>Thêm Người dùng Mới</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <div style="max-width: 800px;" class="mx-auto">
+        <nav aria-label="Breadcrumb">
+            <ol class="vh-breadcrumb">
+                <li><a th:href="@{/admin/dashboard}"><i class="fa fa-chart-line me-1" aria-hidden="true"></i>Dashboard</a></li>
+                <li class="vh-bc-sep" aria-hidden="true">/</li>
+                <li><a th:href="@{/admin/users}">Người dùng</a></li>
+                <li class="vh-bc-sep" aria-hidden="true">/</li>
+                <li class="active" aria-current="page">Thêm mới</li>
+            </ol>
+        </nav>
+
+        <div class="vh-page-header">
+            <div class="vh-title-group">
+                <div class="vh-title-icon vh-icon-indigo" aria-hidden="true">
+                    <i class="fa fa-user-plus"></i>
+                </div>
+                <div>
+                    <h1 class="vh-page-title">Thêm Người dùng Mới</h1>
+                    <p class="vh-page-subtitle">Tạo tài khoản mới cho quản trị viên hoặc thành viên</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card vh-card">
+            <div class="card-header fw-semibold vh-heading">
+                <i class="fa fa-id-card me-2 text-primary" aria-hidden="true"></i>Thông tin tài khoản mới
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-danger py-2 mb-3 border-0" role="alert" th:if="${error != null}">
+                    <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"></i> [[${error}]]
+                </div>
+
+                <form th:action="@{/admin/users/insert}" method="post" enctype="multipart/form-data">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="addUsername" class="form-label">Tên đăng nhập <span class="text-danger">*</span></label>
+                            <input id="addUsername" type="text" name="username" class="form-control" required placeholder="Tối thiểu 3 ký tự" autofocus>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="addUserPassword" class="form-label">Mật khẩu <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input id="addUserPassword" type="password" name="password" class="form-control" required placeholder="Tối thiểu 6 ký tự">
+                                <button type="button" class="btn vh-password-toggle"
+                                        data-vh-password-toggle="#addUserPassword"
+                                        aria-label="Hiện mật khẩu" aria-pressed="false">
+                                    <i class="fa fa-eye" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="addFullname" class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                            <input id="addFullname" type="text" name="fullname" class="form-control" required placeholder="Nguyễn Văn A">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="addEmail" class="form-label">Email <span class="text-danger">*</span></label>
+                            <input id="addEmail" type="email" name="email" class="form-control" required placeholder="example@gmail.com">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="addPhone" class="form-label">Số điện thoại</label>
+                            <input id="addPhone" type="tel" name="phone" class="form-control vh-tabular" placeholder="0912345678">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="addRoleId" class="form-label">Vai trò (Role)</label>
+                            <select id="addRoleId" name="roleid" class="form-select">
+                                <option value="5" selected>Thành viên (User)</option>
+                                <option value="2">Quản lý (Manager)</option>
+                                <option value="1">Quản trị viên (Admin)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="addStatus" class="form-label">Trạng thái</label>
+                            <select id="addStatus" name="status" class="form-select">
+                                <option value="1" selected>Hoạt động</option>
+                                <option value="0">Chưa kích hoạt / Khóa</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="addAvatarFile" class="form-label">Ảnh đại diện (Upload lên Cloudinary hoặc dán URL)</label>
+                            <div class="vh-upload-zone">
+                                <input id="addAvatarFile" type="file" name="avatarFile" class="form-control mb-2" accept="image/*"
+                                       data-vh-preview-target="#addUserAvatarPreview">
+                                <input type="text" name="avatarUrl" class="form-control" placeholder="Hoặc dán URL ảnh trực tiếp..."
+                                       aria-label="URL ảnh đại diện" data-vh-url-preview-target="#addUserAvatarPreview">
+                                <div class="mt-3 d-none" data-vh-preview-wrap>
+                                    <img id="addUserAvatarPreview" src="/images/avatar-placeholder.svg" alt="Xem trước avatar"
+                                         class="rounded-circle border bg-white" style="width: 72px; height: 72px; object-fit: cover;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" data-vh-loading-text="Đang lưu...">
+                            <i class="fa fa-save me-1" aria-hidden="true"></i> Lưu tài khoản
+                        </button>
+                        <a th:href="@{/admin/users}" class="btn vh-btn-ghost rounded-pill px-3 fw-semibold">Hủy bỏ</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

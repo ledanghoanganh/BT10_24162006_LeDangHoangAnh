@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout.html}">
+<head>
+    <title>Hồ sơ &amp; Nimbus JWT Inspector</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <!-- Header -->
+    <div class="vh-page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <nav class="vh-breadcrumb" aria-label="Breadcrumb">
+                <a th:href="@{/home}">Trang chủ</a>
+                <span aria-hidden="true">/</span>
+                <span class="fw-semibold text-dark">JWT Profile &amp; Inspector</span>
+            </nav>
+            <h1 class="h3 fw-bold mb-1">Hồ sơ xác thực JWT <span class="vh-badge vh-badge-indigo ms-1">Nimbus HS256</span></h1>
+            <p class="text-muted small mb-0">Dữ liệu được tải bất đồng bộ qua AJAX kèm header <code class="vh-mono">Authorization: Bearer &lt;token&gt;</code>.</p>
+        </div>
+        <button id="logout" type="button" class="btn vh-btn-ghost rounded-pill px-3 fw-semibold text-danger">
+            <i class="fa fa-sign-out-alt me-1" aria-hidden="true"></i> Đăng xuất JWT
+        </button>
+    </div>
+
+    <div id="dashboardAlert" class="alert alert-danger border-0 mb-4 d-none" role="alert" tabindex="-1"></div>
+
+    <div class="row g-4 mb-4">
+        <!-- Profile Card -->
+        <div class="col-12 col-lg-5">
+            <section class="vh-card h-100" aria-labelledby="profileHeading">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h2 id="profileHeading" class="h6 fw-bold mb-0">
+                        <i class="fa fa-id-card text-primary me-2" aria-hidden="true"></i>Thông tin từ <code class="vh-mono">/users/me</code>
+                    </h2>
+                    <span id="profileRoleBadge" class="vh-badge vh-badge-indigo">ROLE_USER</span>
+                </div>
+                <div class="card-body p-4">
+                    <div id="profileSkeleton" aria-hidden="true">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="rounded-circle bg-secondary bg-opacity-10" style="width:84px;height:84px;"></div>
+                            <div class="flex-grow-1">
+                                <div class="bg-secondary bg-opacity-10 rounded mb-2" style="height:18px;width:65%;"></div>
+                                <div class="bg-secondary bg-opacity-10 rounded" style="height:14px;width:45%;"></div>
+                            </div>
+                        </div>
+                        <div class="bg-secondary bg-opacity-10 rounded" style="height:80px;"></div>
+                    </div>
+
+                    <div id="profileContent" hidden>
+                        <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+                            <img id="images" class="vh-jwt-avatar" src="" alt="Ảnh đại diện" width="84" height="84" hidden>
+                            <div id="avatarFallback" class="vh-jwt-avatar-fallback" aria-hidden="true"></div>
+                            <div class="min-w-0">
+                                <h3 id="profile" class="h5 fw-bold mb-1 text-break"></h3>
+                                <p id="profileEmail" class="text-muted small mb-2 text-break"></p>
+                                <span class="vh-badge vh-badge-success">
+                                    <i class="fa fa-check-circle me-1" aria-hidden="true"></i>Đã xác thực (JWT)
+                                </span>
+                            </div>
+                        </div>
+                        <dl class="vh-jwt-meta-grid">
+                            <div class="vh-jwt-meta-item"><dt>User ID</dt><dd id="profileId">-</dd></div>
+                            <div class="vh-jwt-meta-item"><dt>Username</dt><dd id="profileUsername" class="vh-mono">-</dd></div>
+                            <div class="vh-jwt-meta-item"><dt>Trạng thái</dt><dd id="profileStatus">Enabled</dd></div>
+                            <div class="vh-jwt-meta-item"><dt>Ngày tạo</dt><dd id="profileCreatedAt">-</dd></div>
+                        </dl>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Nimbus JWT Token Inspector -->
+        <div class="col-12 col-lg-7">
+            <section class="vh-card h-100" aria-labelledby="jwtHeading">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h2 id="jwtHeading" class="h6 fw-bold mb-0">
+                        <i class="fa fa-key text-primary me-2" aria-hidden="true"></i>Nimbus JWT Token Inspector
+                    </h2>
+                    <button id="copyTokenBtn" type="button" class="btn vh-btn-ghost btn-sm rounded-pill px-3 fw-semibold">
+                        <i class="fa fa-copy me-1" aria-hidden="true"></i>
+                        <span id="copyTokenLabel">Sao chép token</span>
+                    </button>
+                </div>
+                <div class="card-body p-4">
+                    <div class="vh-jwt-legend mb-2" aria-hidden="true">
+                        <span><i class="vh-legend-dot vh-legend-header"></i>Header</span>
+                        <span><i class="vh-legend-dot vh-legend-payload"></i>Payload</span>
+                        <span><i class="vh-legend-dot vh-legend-signature"></i>Signature</span>
+                    </div>
+                    <div id="jwtTokenDisplay" class="vh-jwt-token-box mb-3" tabindex="0" aria-label="JWT token"></div>
+                    <dl class="vh-jwt-meta-grid">
+                        <div class="vh-jwt-meta-item"><dt>Algorithm</dt><dd id="jwtAlg" class="vh-mono">-</dd></div>
+                        <div class="vh-jwt-meta-item"><dt>Type</dt><dd id="jwtTyp" class="vh-mono">-</dd></div>
+                        <div class="vh-jwt-meta-item"><dt>Subject (sub)</dt><dd id="jwtSub" class="vh-mono">-</dd></div>
+                        <div class="vh-jwt-meta-item"><dt>Role Claim</dt><dd id="jwtRole" class="vh-mono">-</dd></div>
+                        <div class="vh-jwt-meta-item"><dt>Issued at (iat)</dt><dd id="jwtIat">-</dd></div>
+                        <div class="vh-jwt-meta-item"><dt>Expires at (exp)</dt><dd id="jwtExp">-</dd></div>
+                        <div class="vh-jwt-meta-item wide"><dt>Thời gian còn lại</dt><dd id="jwtCountdown" class="vh-mono" aria-live="off">-</dd></div>
+                    </dl>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Users Directory -->
+    <section class="vh-card" aria-labelledby="usersHeading">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <h2 id="usersHeading" class="h6 fw-bold mb-0">
+                    <i class="fa fa-users text-primary me-2" aria-hidden="true"></i>Danh sách người dùng (<code class="vh-mono">GET /users/</code>)
+                </h2>
+                <span id="usersCount" class="vh-badge vh-badge-indigo">0</span>
+            </div>
+            <button id="refreshUsersBtn" type="button" class="btn vh-btn-ghost btn-sm rounded-pill px-3 fw-semibold">
+                <i class="fa fa-sync-alt me-1" aria-hidden="true"></i> Làm mới
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="table vh-table align-middle mb-0">
+                <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Người dùng</th>
+                    <th scope="col">Username</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Vai trò</th>
+                    <th scope="col">Ngày tạo</th>
+                    <th scope="col">Trạng thái</th>
+                </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                <tr><td colspan="7" class="text-center text-muted py-4">Đang tải dữ liệu...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script th:src="@{/js/jwt-portal.js}"></script>
+</th:block>
+</body>
+</html>

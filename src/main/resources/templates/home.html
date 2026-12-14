@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout.html}">
+<head>
+    <title>Trang chủ</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <!-- Hero banner -->
+    <div class="vh-hero-banner d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="vh-badge vh-badge-indigo mb-2">
+                <i class="fa fa-clapperboard" aria-hidden="true"></i> VideoHub Platform
+            </span>
+            <h1 class="h4 fw-bold mb-1">Khám phá Danh mục &amp; Video nổi bật</h1>
+            <p class="text-muted small mb-0" sec:authorize="isAuthenticated()">
+                Xin chào <strong class="text-dark" th:text="${#authentication.principal.fullName}">User</strong> — chúc bạn một ngày làm việc hiệu quả!
+            </p>
+            <p class="text-muted small mb-0" sec:authorize="isAnonymous()">
+                Tìm kiếm nhanh danh mục sản phẩm và xem Top 10 video mới nhất trên hệ thống.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a sec:authorize="isAuthenticated()" th:href="@{/products}" class="btn vh-btn-ghost rounded-pill px-3 fw-semibold">
+                <i class="fa fa-box me-1 text-success" aria-hidden="true"></i> Sản phẩm (<span th:text="${productCount}">0</span>)
+            </a>
+            <a sec:authorize="isAuthenticated()" th:href="@{/video/upload}" class="btn btn-primary rounded-pill px-3 fw-semibold">
+                <i class="fa fa-upload me-1" aria-hidden="true"></i> Upload Video
+            </a>
+            <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                <i class="fa fa-sign-in-alt me-1" aria-hidden="true"></i> Đăng nhập ngay
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI Strip (Authenticated) -->
+    <div class="row g-3 mb-4" sec:authorize="isAuthenticated()">
+        <div class="col-6 col-xl-3">
+            <div class="card vh-kpi-card h-100">
+                <div class="card-body d-flex align-items-center justify-content-between gap-2">
+                    <div>
+                        <div class="small text-muted fw-semibold">Người dùng</div>
+                        <div class="fs-3 fw-bold vh-tabular" th:text="${userCount}">0</div>
+                    </div>
+                    <div class="vh-title-icon vh-icon-indigo" aria-hidden="true"><i class="fa fa-users"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a th:href="@{/products}" class="vh-kpi-link h-100">
+                <div class="card vh-kpi-card vh-kpi-emerald h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between gap-2">
+                        <div>
+                            <div class="small text-muted fw-semibold">Sản phẩm</div>
+                            <div class="fs-3 fw-bold vh-tabular" th:text="${productCount}">0</div>
+                        </div>
+                        <div class="vh-title-icon vh-icon-emerald" aria-hidden="true"><i class="fa fa-box"></i></div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a href="#categories-section" class="vh-kpi-link h-100">
+                <div class="card vh-kpi-card vh-kpi-sky h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between gap-2">
+                        <div>
+                            <div class="small text-muted fw-semibold">Danh mục</div>
+                            <div class="fs-3 fw-bold vh-tabular" th:text="${listcate != null ? #lists.size(listcate) : 0}">0</div>
+                        </div>
+                        <div class="vh-title-icon vh-icon-sky" aria-hidden="true"><i class="fa fa-folder-open"></i></div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a href="#latest-videos" class="vh-kpi-link h-100">
+                <div class="card vh-kpi-card vh-kpi-rose h-100">
+                    <div class="card-body d-flex align-items-center justify-content-between gap-2">
+                        <div>
+                            <div class="small text-muted fw-semibold">Video nổi bật</div>
+                            <div class="fs-3 fw-bold vh-tabular" th:text="${latestVideos != null ? #lists.size(latestVideos) : 0}">0</div>
+                        </div>
+                        <div class="vh-title-icon vh-icon-rose" aria-hidden="true"><i class="fa fa-play-circle"></i></div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- 1. DANH SÁCH DANH MỤC -->
+    <div id="categories-section" class="card vh-card mb-4">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <h2 class="mb-0 fw-bold vh-heading d-flex align-items-center gap-2 fs-5">
+                <span class="vh-title-icon vh-title-icon-sm vh-icon-indigo" aria-hidden="true">
+                    <i class="fa fa-list"></i>
+                </span>
+                Danh sách danh mục
+            </h2>
+
+            <form th:action="@{/home}" method="get" class="d-flex flex-wrap align-items-center gap-2">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa fa-search" aria-hidden="true"></i></span>
+                    <input type="text" name="search" th:value="${searchKeyword}" class="form-control border-start-0"
+                           placeholder="Tìm kiếm danh mục..." aria-label="Tìm kiếm danh mục" style="min-width: 210px;">
+                    <button class="btn btn-primary px-3 fw-medium" type="submit">Tìm kiếm</button>
+                    <a th:if="${!#strings.isEmpty(searchKeyword)}" th:href="@{/home}" class="btn vh-btn-ghost">Xóa lọc</a>
+                </div>
+                <a th:if="${session.account != null and session.account.roleid == 1}"
+                   th:href="@{/admin/categories/add}" class="btn btn-sm btn-outline-primary rounded-pill px-3 text-nowrap fw-semibold">
+                    <i class="fa fa-plus me-1" aria-hidden="true"></i> Thêm danh mục
+                </a>
+            </form>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table vh-table align-middle">
+                    <thead>
+                    <tr>
+                        <th class="text-center" style="width: 70px;">STT</th>
+                        <th class="text-center" style="width: 150px;">Hình ảnh</th>
+                        <th>Tên danh mục</th>
+                        <th class="text-center" style="width: 150px;">Trạng thái</th>
+                        <th class="text-end" style="width: 130px;"
+                            th:if="${session.account != null and session.account.roleid == 1}">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${listcate == null or listcate.isEmpty()}">
+                        <td th:attr="colspan=${session.account != null and session.account.roleid == 1 ? 5 : 4}"
+                            class="vh-empty-state">
+                            <div class="vh-empty-icon" aria-hidden="true"><i class="fa fa-folder-open"></i></div>
+                            <div class="fw-semibold text-dark mb-1">Chưa có danh mục nào được tìm thấy</div>
+                            <div class="small text-muted">Thử thay đổi từ khóa tìm kiếm hoặc xóa bộ lọc.</div>
+                        </td>
+                    </tr>
+                    <tr th:each="cate, STT : ${listcate}">
+                        <td class="text-center fw-semibold text-muted vh-tabular" th:text="${STT.index + 1}">1</td>
+                        <td class="text-center">
+                            <a th:href="@{/products(id=${cate.categoryid},name=${cate.categoryname})}">
+                                <img th:if="${cate.images != null and cate.images.startsWith('http')}"
+                                     th:src="${cate.images}" th:alt="${cate.categoryname}"
+                                     class="vh-thumb-sm"
+                                     onerror="this.onerror=null;this.src='/images/avatar-placeholder.svg';"/>
+                                <img th:if="${cate.images != null and !cate.images.startsWith('http') and !#strings.isEmpty(cate.images)}"
+                                     th:src="@{/image(fname=${cate.images})}" th:alt="${cate.categoryname}"
+                                     class="vh-thumb-sm"
+                                     onerror="this.onerror=null;this.src='/images/avatar-placeholder.svg';"/>
+                                <img th:if="${cate.images == null or #strings.isEmpty(cate.images)}"
+                                     src="/images/avatar-placeholder.svg" th:alt="${cate.categoryname}"
+                                     class="vh-thumb-sm"/>
+                            </a>
+                        </td>
+                        <td>
+                            <a th:href="@{/products(id=${cate.categoryid},name=${cate.categoryname})}"
+                               class="fw-semibold text-decoration-none text-dark fs-6"
+                               th:text="${cate.categoryname}">Danh mục</a>
+                        </td>
+                        <td class="text-center">
+                            <span th:if="${cate.status == 1}" class="vh-badge vh-badge-success">
+                                <span class="vh-status-dot" aria-hidden="true"></span>Hoạt động
+                            </span>
+                            <span th:unless="${cate.status == 1}" class="vh-badge vh-badge-danger">
+                                <span class="vh-status-dot" aria-hidden="true"></span>Khóa
+                            </span>
+                        </td>
+                        <td class="text-end" th:if="${session.account != null and session.account.roleid == 1}">
+                            <div class="vh-action-group">
+                                <a th:href="@{/admin/categories/edit/{id}(id=${cate.categoryid})}"
+                                   class="btn btn-sm btn-outline-primary vh-icon-btn"
+                                   th:attr="aria-label=${'Sửa danh mục ' + cate.categoryname}" title="Sửa">
+                                    <i class="fa fa-edit" aria-hidden="true"></i>
+                                </a>
+                                <a th:href="@{/admin/categories/delete/{id}(id=${cate.categoryid})}"
+                                   class="btn btn-sm btn-outline-danger vh-icon-btn"
+                                   th:attr="data-vh-confirm-href=@{/admin/categories/delete/{id}(id=${cate.categoryid})},data-vh-confirm-message=${'Bạn có chắc chắn muốn xóa danh mục ' + cate.categoryname + '?'},aria-label=${'Xóa danh mục ' + cate.categoryname}"
+                                   data-vh-confirm-title="Xác nhận xóa danh mục"
+                                   title="Xóa">
+                                    <i class="fa fa-trash" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. TOP 10 VIDEO MỚI NHẤT -->
+    <div id="latest-videos" class="card vh-card">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h2 class="mb-0 fw-bold vh-heading d-flex align-items-center gap-2 fs-5">
+                <span class="vh-title-icon vh-title-icon-sm vh-icon-rose" aria-hidden="true">
+                    <i class="fa fa-play-circle"></i>
+                </span>
+                Top 10 Video Mới Nhất
+            </h2>
+            <a th:href="@{/video}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                <i class="fa fa-th-list me-1" aria-hidden="true"></i> Xem tất cả Video của bạn
+            </a>
+        </div>
+        <div class="card-body p-4">
+            <div class="vh-empty-state" th:if="${latestVideos == null or latestVideos.isEmpty()}">
+                <div class="vh-empty-icon" aria-hidden="true"><i class="fa fa-film"></i></div>
+                <div class="fw-semibold text-dark mb-1">Chưa có video nào trên hệ thống</div>
+                <div class="small text-muted">Hãy tải lên video đầu tiên để chia sẻ cùng mọi người.</div>
+            </div>
+
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4"
+                 th:if="${latestVideos != null and !latestVideos.isEmpty()}">
+                <div class="col" th:each="vid : ${latestVideos}">
+                    <article class="vh-video-card h-100 d-flex flex-column">
+                        <a th:href="@{/video/detail(id=${vid.videoId})}" class="vh-video-thumb-wrap d-block position-relative">
+                            <img th:if="${vid.poster != null and vid.poster.startsWith('http')}"
+                                 th:src="${vid.poster}" th:alt="${vid.title}" loading="lazy">
+                            <img th:unless="${vid.poster != null and vid.poster.startsWith('http')}"
+                                 th:src="@{/image(fname=${vid.poster})}" th:alt="${vid.title}" loading="lazy"
+                                 onerror="this.onerror=null;this.src='/images/avatar-placeholder.svg';">
+                            <span class="vh-play-overlay" aria-hidden="true">
+                                <span class="vh-play-circle"><i class="fa fa-play"></i></span>
+                            </span>
+                            <span th:if="${vid.youtubeVideo}" class="vh-source-pill vh-source-yt">
+                                <i class="fa-brands fa-youtube me-1" aria-hidden="true"></i>YouTube
+                            </span>
+                            <span th:unless="${vid.youtubeVideo}" class="vh-source-pill vh-source-mp4">
+                                <i class="fa fa-film me-1" aria-hidden="true"></i>MP4
+                            </span>
+                        </a>
+                        <div class="p-3 d-flex flex-column flex-grow-1">
+                            <h3 class="fs-6 fw-bold mb-2 vh-line-clamp-2">
+                                <a th:href="@{/video/detail(id=${vid.videoId})}"
+                                   class="text-dark text-decoration-none" th:title="${vid.title}"
+                                   th:text="${vid.title}">Title</a>
+                            </h3>
+                            <p class="small text-muted mb-3 d-flex align-items-center gap-1">
+                                <i class="fa fa-user-circle text-primary" aria-hidden="true"></i>
+                                <span th:text="${vid.user != null ? vid.user.fullname : 'Admin'}">Admin</span>
+                            </p>
+                            <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+                                <span class="small text-muted vh-tabular">
+                                    <i class="fa fa-eye me-1" aria-hidden="true"></i> [[${vid.views}]]
+                                </span>
+                                <a th:href="@{/video/detail(id=${vid.videoId})}" class="btn btn-sm vh-btn-rose rounded-pill px-3 fw-semibold">
+                                    <i class="fa fa-play me-1" aria-hidden="true"></i> Xem ngay
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

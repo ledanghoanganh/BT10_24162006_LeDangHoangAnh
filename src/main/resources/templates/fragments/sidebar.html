@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="sidebar-content" class="d-flex flex-column h-100 p-3">
+    <!-- Khối hồ sơ nhanh -->
+    <div class="vh-sidebar-user d-flex align-items-center gap-2 mb-2" th:if="${session.account != null}">
+        <img th:if="${session.account.avatar != null and session.account.avatar.startsWith('http')}"
+             th:src="${session.account.avatar}" alt="Avatar"
+             class="rounded-circle border border-primary flex-shrink-0" width="40" height="40" style="object-fit:cover;">
+        <div th:unless="${session.account.avatar != null and session.account.avatar.startsWith('http')}"
+             class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+             style="width:40px;height:40px;background:linear-gradient(135deg,var(--vh-primary),#3B82F6);">
+            <span th:text="${!#strings.isEmpty(session.account.fullname) ? #strings.substring(session.account.fullname, 0, 1) : 'U'}">U</span>
+        </div>
+        <div class="overflow-hidden">
+            <div class="fw-semibold text-dark text-truncate"
+                 th:text="${!#strings.isEmpty(session.account.fullname) ? session.account.fullname : session.account.username}">User</div>
+            <div class="small fw-medium d-flex align-items-center gap-1" style="color: var(--vh-success-ink);">
+                <span class="vh-status-dot" aria-hidden="true"></span>
+                <span th:text="#{sidebar.online}">Đang trực tuyến</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="vh-sidebar-user d-flex align-items-center gap-2 mb-2" th:if="${session.account == null}">
+        <div class="rounded-circle bg-light border text-secondary d-flex align-items-center justify-content-center flex-shrink-0"
+             style="width:40px;height:40px;">
+            <i class="fa fa-user" aria-hidden="true"></i>
+        </div>
+        <div>
+            <div class="fw-semibold text-dark" th:text="#{sidebar.guest}">Khách truy cập</div>
+            <div class="small text-muted">VideoHub</div>
+        </div>
+    </div>
+
+    <nav class="d-flex flex-column mb-auto gap-1" aria-label="Menu điều hướng bên">
+        <div class="vh-nav-section" th:text="#{sidebar.section.explore}">Khám phá</div>
+        <a th:href="@{/home}" class="vh-nav-link"
+           th:classappend="${currentUri == '/' or currentUri == '/home'} ? ' active'"
+           th:attr="aria-current=${currentUri == '/' or currentUri == '/home'} ? 'page' : null">
+            <i class="fa fa-home fa-fw" aria-hidden="true"></i><span th:text="#{nav.home}">Trang chủ</span>
+        </a>
+        <a th:href="@{/home#latest-videos}" class="vh-nav-link">
+            <i class="fa fa-play-circle fa-fw text-danger" aria-hidden="true"></i><span th:text="#{nav.videoChannel}">Kênh Video</span>
+        </a>
+
+        <div class="vh-nav-section" th:text="#{sidebar.section.jwt}">JWT &amp; Nimbus (BT10)</div>
+        <a th:href="@{/jwt-login}" class="vh-nav-link"
+           th:classappend="${currentUri == '/jwt-login' or currentUri == '/jwt'} ? ' active'"
+           th:attr="aria-current=${currentUri == '/jwt-login'} ? 'page' : null">
+            <i class="fa fa-key fa-fw" aria-hidden="true"></i><span th:text="#{nav.jwtLogin}">Đăng nhập JWT</span>
+        </a>
+        <a th:href="@{/user/profile}" class="vh-nav-link"
+           th:classappend="${currentUri == '/user/profile'} ? ' active'"
+           th:attr="aria-current=${currentUri == '/user/profile'} ? 'page' : null">
+            <i class="fa fa-shield-alt fa-fw" aria-hidden="true"></i><span th:text="#{nav.jwtProfile}">Hồ sơ &amp; Token JWT</span>
+        </a>
+
+        <th:block th:if="${session.account != null}">
+            <div class="vh-nav-section" th:text="#{sidebar.section.account}">Tài khoản</div>
+            <a th:href="@{/profile}" class="vh-nav-link"
+               th:classappend="${#strings.startsWith(currentUri, '/profile')} ? ' active'"
+               th:attr="aria-current=${#strings.startsWith(currentUri, '/profile')} ? 'page' : null">
+                <i class="fa fa-id-card fa-fw" aria-hidden="true"></i><span th:text="#{nav.profile}">Hồ sơ cá nhân</span>
+            </a>
+            <a th:href="@{/products}" class="vh-nav-link"
+               th:classappend="${#strings.startsWith(currentUri, '/products')} ? ' active'"
+               th:attr="aria-current=${#strings.startsWith(currentUri, '/products')} ? 'page' : null">
+                <i class="fa fa-box fa-fw" aria-hidden="true"></i><span th:text="#{nav.products}">Quản lý Sản phẩm</span>
+            </a>
+            <a th:href="@{/video}" class="vh-nav-link"
+               th:classappend="${currentUri == '/video' or #strings.startsWith(currentUri, '/video/detail') or #strings.startsWith(currentUri, '/video/edit')} ? ' active'"
+               th:attr="aria-current=${currentUri == '/video'} ? 'page' : null">
+                <i class="fa fa-film fa-fw" aria-hidden="true"></i><span th:text="#{nav.myVideos}">Video của tôi</span>
+            </a>
+            <a th:href="@{/video/upload}" class="vh-nav-link"
+               th:classappend="${currentUri == '/video/upload'} ? ' active'"
+               th:attr="aria-current=${currentUri == '/video/upload'} ? 'page' : null">
+                <i class="fa fa-upload fa-fw" aria-hidden="true"></i><span th:text="#{nav.uploadVideo}">Upload Video mới</span>
+            </a>
+        </th:block>
+
+        <th:block th:if="${session.account != null and (session.account.roleid == 1 or session.account.roleid == 2)}">
+            <div class="vh-nav-section vh-nav-section-admin" th:text="#{sidebar.section.admin}">Quản trị hệ thống</div>
+            <a th:href="@{/admin/dashboard}" class="vh-nav-link"
+               th:classappend="${currentUri == '/admin/dashboard' or currentUri == '/dashboard'} ? ' active'"
+               th:attr="aria-current=${currentUri == '/admin/dashboard' or currentUri == '/dashboard'} ? 'page' : null">
+                <i class="fa fa-chart-line fa-fw" aria-hidden="true"></i><span>Dashboard</span>
+            </a>
+            <a th:href="@{/admin/categories/searchpaginated}" class="vh-nav-link"
+               th:classappend="${#strings.startsWith(currentUri, '/admin/categor')} ? ' active'"
+               th:attr="aria-current=${#strings.startsWith(currentUri, '/admin/categor')} ? 'page' : null">
+                <i class="fa fa-folder-open fa-fw" aria-hidden="true"></i><span th:text="#{nav.categories}">Quản lý Danh mục</span>
+            </a>
+            <a th:href="@{/admin/categories/add}" class="vh-nav-sublink">
+                <i class="fa fa-plus-circle fa-fw text-success" aria-hidden="true"></i><span th:text="#{nav.addCategory}">Thêm danh mục</span>
+            </a>
+            <a th:href="@{/admin/categories/list}" class="vh-nav-sublink">
+                <i class="fa fa-list fa-fw" aria-hidden="true"></i><span th:text="#{nav.allCategories}">Tất cả danh mục</span>
+            </a>
+
+            <a th:href="@{/admin/videos}" class="vh-nav-link mt-1"
+               th:classappend="${#strings.startsWith(currentUri, '/admin/video')} ? ' active'"
+               th:attr="aria-current=${#strings.startsWith(currentUri, '/admin/video')} ? 'page' : null">
+                <i class="fa fa-video fa-fw" aria-hidden="true"></i><span th:text="#{nav.videos}">Quản lý Video</span>
+            </a>
+            <a th:href="@{/admin/video/add}" class="vh-nav-sublink">
+                <i class="fa fa-cloud-upload-alt fa-fw text-primary" aria-hidden="true"></i><span th:text="#{nav.addVideo}">Thêm video mới</span>
+            </a>
+
+            <a th:href="@{/admin/products}" class="vh-nav-link mt-1"
+               th:classappend="${#strings.startsWith(currentUri, '/admin/products')} ? ' active'">
+                <i class="fa fa-box fa-fw" aria-hidden="true"></i><span th:text="#{nav.products}">Quản lý Sản phẩm</span>
+            </a>
+
+            <th:block th:if="${session.account.roleid == 1}">
+                <a th:href="@{/admin/users}" class="vh-nav-link mt-1"
+                   th:classappend="${#strings.startsWith(currentUri, '/admin/users')} ? ' active'"
+                   th:attr="aria-current=${#strings.startsWith(currentUri, '/admin/users')} ? 'page' : null">
+                    <i class="fa fa-users fa-fw" aria-hidden="true"></i><span th:text="#{nav.users}">Quản lý Người dùng</span>
+                </a>
+                <a th:href="@{/admin/users/add}" class="vh-nav-sublink">
+                    <i class="fa fa-user-plus fa-fw text-primary" aria-hidden="true"></i><span th:text="#{nav.addUser}">Thêm người dùng mới</span>
+                </a>
+            </th:block>
+        </th:block>
+    </nav>
+
+    <hr class="my-3 border-secondary border-opacity-10">
+    <div th:if="${session.account != null}">
+        <form th:action="@{/logout}" method="post" class="m-0" data-vh-no-loading>
+            <button type="submit" class="vh-nav-link vh-nav-logout">
+                <i class="fa fa-sign-out-alt fa-fw" aria-hidden="true"></i><span th:text="#{nav.logout}">Đăng xuất</span>
+            </button>
+        </form>
+    </div>
+    <div class="d-grid gap-2" th:if="${session.account == null}">
+        <a th:href="@{/login}" class="btn btn-primary btn-sm fw-semibold rounded-pill">
+            <i class="fa fa-sign-in-alt me-1" aria-hidden="true"></i><span th:text="#{nav.login}">Đăng nhập</span>
+        </a>
+        <a th:href="@{/register}" class="btn vh-btn-ghost btn-sm fw-semibold rounded-pill">
+            <i class="fa fa-user-plus me-1" aria-hidden="true"></i><span th:text="#{nav.register}">Đăng ký</span>
+        </a>
+    </div>
+</div>
+
+<aside th:fragment="sidebar" class="d-none d-lg-flex flex-column vh-sidebar">
+    <div th:replace="~{fragments/sidebar :: sidebar-content}" class="h-100"></div>
+</aside>
+
+<div th:fragment="mobile-sidebar" class="offcanvas offcanvas-start vh-sidebar" tabindex="-1" id="mobileSidebar"
+     aria-labelledby="mobileSidebarLabel" style="width: 264px;">
+    <div class="offcanvas-header border-bottom">
+        <h6 class="offcanvas-title fw-bold vh-heading mb-0" id="mobileSidebarLabel">VideoHub Menu</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng menu"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+        <div th:replace="~{fragments/sidebar :: sidebar-content}"></div>
+    </div>
+</div>
+</body>
+</html>

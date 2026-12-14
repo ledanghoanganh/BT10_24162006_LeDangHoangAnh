@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout.html}">
+<head>
+    <title>Hồ sơ cá nhân</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <nav aria-label="Breadcrumb">
+        <ol class="vh-breadcrumb">
+            <li><a th:href="@{/home}"><i class="fa fa-home me-1" aria-hidden="true"></i>Trang chủ</a></li>
+            <li class="vh-bc-sep" aria-hidden="true">/</li>
+            <li class="active" aria-current="page">Hồ sơ cá nhân</li>
+        </ol>
+    </nav>
+
+    <div class="vh-page-header">
+        <div class="vh-title-group">
+            <div class="vh-title-icon vh-icon-indigo" aria-hidden="true">
+                <i class="fa fa-id-card"></i>
+            </div>
+            <div>
+                <h1 class="vh-page-title">Hồ sơ cá nhân</h1>
+                <p class="vh-page-subtitle">Quản lý và cập nhật thông tin tài khoản của bạn</p>
+            </div>
+        </div>
+        <a th:href="@{/home}" class="btn vh-btn-ghost rounded-pill px-3 fw-semibold">
+            <i class="fa fa-arrow-left me-1" aria-hidden="true"></i> Về trang chủ
+        </a>
+    </div>
+
+    <div class="alert alert-success alert-dismissible fade show shadow-sm border-0" role="alert" data-vh-autohide th:if="${message != null}">
+        <i class="fa fa-check-circle me-2" aria-hidden="true"></i> [[${message}]]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+    </div>
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0" role="alert" th:if="${error != null}">
+        <i class="fa fa-exclamation-triangle me-2" aria-hidden="true"></i> [[${error}]]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card vh-card text-center">
+                <div class="vh-profile-cover" aria-hidden="true"></div>
+                <div class="card-body px-4 pb-4" style="margin-top: -56px;">
+                    <div class="position-relative d-inline-block mx-auto mb-3">
+                        <img id="avatarPreview"
+                             th:src="${!#strings.isEmpty(user.avatar) ? user.avatar : '/images/avatar-placeholder.svg'}"
+                             alt="Avatar" class="rounded-circle shadow-sm bg-white"
+                             style="width: 124px; height: 124px; object-fit: cover; border: 4px solid #FFFFFF;"
+                             onerror="this.onerror=null;this.src='/images/avatar-placeholder.svg';">
+                        <span class="position-absolute bottom-0 end-0 bg-primary text-white p-2 rounded-circle shadow-sm"
+                              title="Lưu trữ trên Cloudinary" style="font-size: 12px;" aria-hidden="true">
+                            <i class="fa fa-cloud"></i>
+                        </span>
+                    </div>
+
+                    <h2 class="h5 fw-bold mb-1" th:text="${!#strings.isEmpty(user.fullname) ? user.fullname : user.username}">User</h2>
+                    <p class="text-muted small mb-2 vh-mono">@[[${user.username}]]</p>
+
+                    <div class="mb-3">
+                        <span th:if="${user.roleid == 1}" class="vh-badge vh-badge-rose">Quản trị viên (Admin)</span>
+                        <span th:if="${user.roleid == 2}" class="vh-badge vh-badge-warning">Quản lý (Manager)</span>
+                        <span th:if="${user.roleid != 1 and user.roleid != 2}" class="vh-badge vh-badge-indigo">Thành viên (User)</span>
+                    </div>
+
+                    <ul class="list-group list-group-flush text-start small mt-3 border-top">
+                        <li class="list-group-item d-flex justify-content-between px-0 py-2">
+                            <span class="text-muted"><i class="fa fa-calendar me-2" aria-hidden="true"></i> Ngày đăng ký</span>
+                            <strong class="text-dark vh-tabular"
+                                    th:text="${user.createddate != null ? #dates.format(user.createddate, 'dd/MM/yyyy HH:mm') : ''}">-</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <span class="text-muted"><i class="fa fa-shield-alt me-2" aria-hidden="true"></i> Trạng thái</span>
+                            <span class="vh-badge vh-badge-success"><span class="vh-status-dot" aria-hidden="true"></span> Đang hoạt động</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card vh-card">
+                <div class="card-header">
+                    <h2 class="h6 fw-bold vh-heading mb-0">
+                        <i class="fa fa-edit me-2 text-primary" aria-hidden="true"></i>Chỉnh sửa thông tin cá nhân
+                    </h2>
+                </div>
+                <div class="card-body p-4">
+                    <form th:action="@{/profile/update}" method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="usernameReadonly" class="form-label text-muted">Tên đăng nhập (Username)</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fa fa-user" aria-hidden="true"></i></span>
+                                <input id="usernameReadonly" type="text" class="form-control bg-light vh-mono" th:value="${user.username}" readonly>
+                            </div>
+                            <div class="form-text">Tên đăng nhập là cố định và không thể thay đổi.</div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="fullname" class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fa fa-address-card" aria-hidden="true"></i></span>
+                                    <input type="text" id="fullname" name="fullname" class="form-control"
+                                           th:value="${user.fullname}" autocomplete="name" required placeholder="Nhập họ và tên đầy đủ">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="phone" class="form-label">Số điện thoại</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fa fa-phone" aria-hidden="true"></i></span>
+                                    <input type="tel" id="phone" name="phone" class="form-control vh-tabular"
+                                           th:value="${user.phone}" autocomplete="tel" placeholder="Ví dụ: 0912345678">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Địa chỉ Email <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fa fa-envelope" aria-hidden="true"></i></span>
+                                <input type="email" id="email" name="email" class="form-control"
+                                       th:value="${user.email}" autocomplete="email" required placeholder="example@gmail.com">
+                            </div>
+                            <div class="vh-callout-warning mt-2">
+                                <i class="fa fa-info-circle me-1" aria-hidden="true"></i>
+                                <strong>Lưu ý:</strong> Nếu bạn thay đổi Email, hệ thống sẽ gửi mã <strong>OTP xác thực 6 số</strong> đến email mới.
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="avatarFile" class="form-label">Thay đổi Ảnh đại diện (Tải lên Cloudinary)</label>
+                            <div class="vh-upload-zone">
+                                <input class="form-control" type="file" id="avatarFile" name="avatarFile"
+                                       accept="image/*" data-vh-preview-target="#avatarPreview">
+                                <div class="form-text text-muted mt-2 mb-0">
+                                    Hỗ trợ: JPG, PNG, GIF, WEBP (tối đa 5MB). Ảnh sẽ được lưu trữ trên CDN Cloudinary.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" data-vh-loading-text="Đang lưu...">
+                                <i class="fa fa-save me-1" aria-hidden="true"></i> Lưu thay đổi
+                            </button>
+                            <a th:href="@{/profile}" class="btn vh-btn-ghost rounded-pill px-4 fw-semibold">
+                                <i class="fa fa-undo me-1" aria-hidden="true"></i> Hủy bỏ
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

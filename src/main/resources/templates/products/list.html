@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout.html}">
+<head>
+    <title>Quản lý Sản phẩm</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <nav aria-label="Breadcrumb">
+        <ol class="vh-breadcrumb">
+            <li><a th:href="@{/home}"><i class="fa fa-home me-1" aria-hidden="true"></i>Trang chủ</a></li>
+            <li class="vh-bc-sep" aria-hidden="true">/</li>
+            <li class="active" aria-current="page">Quản lý Sản phẩm</li>
+        </ol>
+    </nav>
+
+    <div class="vh-page-header">
+        <div class="vh-title-group">
+            <div class="vh-title-icon vh-icon-emerald" aria-hidden="true">
+                <i class="fa fa-box"></i>
+            </div>
+            <div>
+                <h1 class="vh-page-title"
+                    th:text="${selectedCategory != null ? 'Sản phẩm — ' + selectedCategory.categoryname : 'Quản lý Sản phẩm'}">
+                    Quản lý Sản phẩm
+                </h1>
+                <p class="vh-page-subtitle">Thêm, sửa, xóa, tìm kiếm, phân trang và upload ảnh Cloudinary</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:if="${selectedCategory != null}" th:href="@{/products}" class="btn vh-btn-ghost rounded-pill px-3 fw-semibold">
+                <i class="fa fa-list me-1" aria-hidden="true"></i> Xem tất cả
+            </a>
+            <a th:href="@{/products/create}" class="btn btn-primary rounded-pill px-3 fw-semibold">
+                <i class="fa fa-plus me-1" aria-hidden="true"></i> Thêm sản phẩm
+            </a>
+        </div>
+    </div>
+
+    <div class="alert alert-success alert-dismissible fade show shadow-sm border-0" role="alert" data-vh-autohide th:if="${success != null}">
+        <i class="fa fa-check-circle me-2" aria-hidden="true"></i> [[${success}]]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+    </div>
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0" role="alert" th:if="${error != null}">
+        <i class="fa fa-exclamation-triangle me-2" aria-hidden="true"></i> [[${error}]]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+    </div>
+
+    <div class="card vh-card">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="fw-semibold vh-heading"><i class="fa fa-list me-2 text-primary" aria-hidden="true"></i>Danh sách sản phẩm</span>
+            <span class="vh-badge vh-badge-indigo vh-tabular">Tổng: [[${totalProducts}]] sản phẩm</span>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="vh-toolbar">
+                <form th:action="@{/products}" method="get" class="d-flex align-items-center gap-2">
+                    <input type="hidden" name="keyword" th:value="${keyword}"/>
+                    <input type="hidden" name="categoryId" th:value="${selectedCategoryId}"/>
+                    <label for="productPageSize" class="small text-muted mb-0">Hiển thị:</label>
+                    <select id="productPageSize" name="size" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                        <option value="6" th:selected="${size == 6}">6</option>
+                        <option value="10" th:selected="${size == 10}">10</option>
+                        <option value="20" th:selected="${size == 20}">20</option>
+                    </select>
+                    <span class="small text-muted">sản phẩm / trang</span>
+                </form>
+
+                <form th:action="@{/products}" method="get" class="d-flex flex-wrap gap-2">
+                    <input type="hidden" name="size" th:value="${size}"/>
+                    <select name="categoryId" class="form-select form-select-sm w-auto" aria-label="Lọc theo danh mục" onchange="this.form.submit()">
+                        <option value="">-- Tất cả danh mục --</option>
+                        <option th:each="c : ${categories}" th:value="${c.categoryid}" th:text="${c.categoryname}"
+                                th:selected="${selectedCategoryId != null and selectedCategoryId == c.categoryid}">Danh mục</option>
+                    </select>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa fa-search" aria-hidden="true"></i></span>
+                        <input type="text" name="keyword" th:value="${keyword}" class="form-control border-start-0"
+                               placeholder="Tìm tên sản phẩm, mô tả..." aria-label="Tìm kiếm sản phẩm" style="min-width: 220px;">
+                        <button type="submit" class="btn btn-primary fw-medium">Tìm kiếm</button>
+                        <a th:if="${!#strings.isEmpty(keyword) or selectedCategoryId != null}"
+                           th:href="@{/products(size=${size})}"
+                           class="btn vh-btn-ghost">Xóa lọc</a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="vh-empty-state" th:if="${!productPage.hasContent()}">
+                <div class="vh-empty-icon" aria-hidden="true"><i class="fa fa-box-open"></i></div>
+                <div class="fw-semibold text-dark mb-1">Không tìm thấy sản phẩm nào</div>
+                <div class="small text-muted mb-3">Thử thay đổi từ khóa hoặc thêm sản phẩm mới.</div>
+                <a th:href="@{/products/create}" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">
+                    <i class="fa fa-plus me-1" aria-hidden="true"></i> Thêm sản phẩm
+                </a>
+            </div>
+
+            <div class="table-responsive" th:if="${productPage.hasContent()}">
+                <table class="table vh-table align-middle">
+                    <thead>
+                    <tr>
+                        <th style="width: 60px;">STT</th>
+                        <th style="width: 90px;">Ảnh</th>
+                        <th>Tên sản phẩm</th>
+                        <th style="width: 170px;">Danh mục</th>
+                        <th style="width: 150px;">Giá</th>
+                        <th style="width: 140px;">Người tạo</th>
+                        <th style="width: 140px;" class="text-end">Hành động</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="p, STT : ${productPage.content}">
+                        <td class="fw-semibold text-muted vh-tabular"
+                            th:text="${productPage.number * productPage.size + STT.index + 1}">1</td>
+                        <td>
+                            <img th:if="${p.displayImageUrl != null}" th:src="${p.displayImageUrl}"
+                                 th:alt="${p.name}" width="64" height="64" loading="lazy"
+                                 class="rounded-3 border bg-light" style="object-fit: cover;"
+                                 onerror="this.onerror=null;this.src='/images/avatar-placeholder.svg';"/>
+                            <img th:unless="${p.displayImageUrl != null}" src="/images/avatar-placeholder.svg"
+                                 th:alt="${p.name}" width="64" height="64" loading="lazy"
+                                 class="rounded-3 border bg-light" style="object-fit: cover;"/>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-dark" th:text="${p.name}">Tên sản phẩm</div>
+                            <div class="small text-muted text-truncate" style="max-width: 320px;" th:text="${p.description}">Mô tả</div>
+                        </td>
+                        <td>
+                            <span class="vh-badge vh-badge-slate" th:text="${p.categoryName != null ? p.categoryName : 'Chưa phân loại'}">Danh mục</span>
+                        </td>
+                        <td class="fw-semibold text-primary vh-tabular"
+                            th:text="${#numbers.formatDecimal(p.price, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+                        <td>
+                            <span class="vh-badge vh-badge-indigo">@[[${p.username}]]</span>
+                        </td>
+                        <td class="text-end">
+                            <div class="vh-action-group"
+                                 th:if="${#authorization.expression('hasAnyRole(''ADMIN'',''MANAGER'')') or (#authentication.principal.id == p.userId)}">
+                                <a th:href="@{/products/edit/{id}(id=${p.id})}"
+                                   class="btn btn-sm btn-outline-primary vh-icon-btn"
+                                   th:attr="aria-label=${'Sửa sản phẩm ' + p.name}" title="Sửa">
+                                    <i class="fa fa-pencil" aria-hidden="true"></i>
+                                </a>
+                                <form th:action="@{/products/delete/{id}(id=${p.id})}" method="post" class="d-inline m-0"
+                                      data-vh-confirm-form
+                                      data-vh-confirm-title="Xác nhận xóa sản phẩm"
+                                      th:attr="data-vh-confirm-message=${'Bạn chắc chắn muốn xóa sản phẩm ' + p.name + '?'}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger vh-icon-btn"
+                                            th:attr="aria-label=${'Xóa sản phẩm ' + p.name}" title="Xóa">
+                                        <i class="fa fa-trash" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card-footer" th:if="${productPage.totalPages > 1}">
+            <nav aria-label="Phân trang sản phẩm">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    <li class="page-item" th:classappend="${productPage.first} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/products(keyword=${keyword},categoryId=${selectedCategoryId},size=${size},page=${productPage.number})}">&laquo; Trước</a>
+                    </li>
+                    <li class="page-item" th:each="pageNumber : ${pageNumbers}"
+                        th:classappend="${pageNumber == productPage.number + 1} ? 'active'">
+                        <a class="page-link"
+                           th:href="@{/products(keyword=${keyword},categoryId=${selectedCategoryId},size=${size},page=${pageNumber})}"
+                           th:text="${pageNumber}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${productPage.last} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/products(keyword=${keyword},categoryId=${selectedCategoryId},size=${size},page=${productPage.number + 2})}">Sau &raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</section>
+</body>
+</html>

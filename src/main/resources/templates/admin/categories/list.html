@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{admin/layout-admin.html}">
+<head>
+    <title th:text="#{nav.allCategories}">Tất cả danh mục</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <nav aria-label="Breadcrumb">
+        <ol class="vh-breadcrumb">
+            <li><a th:href="@{/admin/dashboard}"><i class="fa fa-chart-line me-1" aria-hidden="true"></i>Dashboard</a></li>
+            <li class="vh-bc-sep" aria-hidden="true">/</li>
+            <li><a th:href="@{/admin/categories/searchpaginated}" th:text="#{nav.categories}">Danh mục</a></li>
+            <li class="vh-bc-sep" aria-hidden="true">/</li>
+            <li class="active" aria-current="page" th:text="#{nav.allCategories}">Tất cả danh mục</li>
+        </ol>
+    </nav>
+
+    <div class="vh-page-header">
+        <div class="vh-title-group">
+            <div class="vh-title-icon vh-icon-indigo" aria-hidden="true">
+                <i class="fa fa-list"></i>
+            </div>
+            <div>
+                <h1 class="vh-page-title" th:text="#{nav.allCategories}">Tất cả danh mục</h1>
+                <p class="vh-page-subtitle" th:text="#{category.list.subtitle}">...</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/admin/categories/searchpaginated}" class="btn vh-btn-ghost rounded-pill px-3 fw-semibold">
+                <i class="fa fa-table-list me-1" aria-hidden="true"></i><span th:text="#{category.btn.paged}">Xem phân trang</span></a>
+            <a th:href="@{/admin/categories/add}" class="btn btn-primary rounded-pill px-3 fw-semibold">
+                <i class="fa fa-plus me-1" aria-hidden="true"></i><span th:text="#{category.btn.add}">Thêm mới</span></a>
+        </div>
+    </div>
+
+    <div class="card vh-card">
+        <div class="card-body p-0">
+            <div class="vh-empty-state" th:if="${categories == null or categories.isEmpty()}">
+                <div class="vh-empty-icon" aria-hidden="true"><i class="fa fa-folder-open"></i></div>
+                <div class="fw-semibold text-dark" th:text="#{category.list.empty}">Không có dữ liệu</div>
+            </div>
+
+            <div class="table-responsive" th:if="${categories != null and !categories.isEmpty()}">
+                <table class="table vh-table align-middle">
+                    <thead>
+                    <tr>
+                        <th style="width:70px" th:text="#{category.field.stt}">STT</th>
+                        <th style="width:80px" th:text="#{category.field.id}">Mã</th>
+                        <th th:text="#{category.field.name}">Tên</th>
+                        <th style="width:150px" th:text="#{category.field.status}">Trạng thái</th>
+                        <th style="width:160px" class="text-end" th:text="#{category.field.action}">Hành động</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="category, iStat : ${categories}">
+                        <td class="text-muted vh-tabular" th:text="${iStat.index + 1}">1</td>
+                        <td class="text-muted vh-mono">#[[${category.categoryid}]]</td>
+                        <td class="fw-semibold text-dark" th:text="${category.categoryname}">Tên</td>
+                        <td>
+                            <span class="vh-badge vh-badge-success" th:if="${category.status == 1}">
+                                <span class="vh-status-dot" aria-hidden="true"></span>
+                                <span th:text="#{category.status.active}">Hoạt động</span>
+                            </span>
+                            <span class="vh-badge vh-badge-danger" th:unless="${category.status == 1}">
+                                <span class="vh-status-dot" aria-hidden="true"></span>
+                                <span th:text="#{category.status.locked}">Khóa</span>
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <div class="vh-action-group">
+                                <a th:href="@{/admin/categories/view/{id}(id=${category.categoryid})}"
+                                   class="btn btn-sm btn-outline-info vh-icon-btn" th:title="#{category.btn.view}"
+                                   th:attr="aria-label=${'Xem ' + category.categoryname}">
+                                    <i class="fa fa-info" aria-hidden="true"></i></a>
+                                <a th:href="@{/admin/categories/edit/{id}(id=${category.categoryid})}"
+                                   class="btn btn-sm btn-outline-primary vh-icon-btn" th:title="#{category.btn.edit}"
+                                   th:attr="aria-label=${'Sửa ' + category.categoryname}">
+                                    <i class="fa fa-edit" aria-hidden="true"></i></a>
+                                <a th:href="@{/admin/categories/delete/{id}(id=${category.categoryid})}"
+                                   class="btn btn-sm btn-outline-danger vh-icon-btn" th:title="#{category.btn.delete}"
+                                   th:attr="data-vh-confirm-href=@{/admin/categories/delete/{id}(id=${category.categoryid})},data-vh-confirm-message=${'Bạn có chắc chắn muốn xóa danh mục ' + category.categoryname + '?'},aria-label=${'Xóa ' + category.categoryname}"
+                                   data-vh-confirm-title="Xác nhận xóa danh mục">
+                                    <i class="fa fa-trash" aria-hidden="true"></i></a>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

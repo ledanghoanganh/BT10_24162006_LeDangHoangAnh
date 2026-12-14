@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="footer">
+    <footer class="vh-footer py-3">
+        <div class="container-fluid px-4 d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="fw-semibold text-dark vh-tabular">Lê Đặng Hoàng Anh - 24162006</span>
+                <span class="text-muted d-none d-md-inline">·</span>
+                <span class="text-muted d-none d-md-inline" th:text="#{footer.tech}">Spring Boot 4 · Thymeleaf · Bootstrap 5</span>
+            </div>
+            <div>
+                <a href="https://github.com/ledanghoanganh" target="_blank" rel="noopener noreferrer" class="vh-github-pill">
+                    <i class="fa-brands fa-github" aria-hidden="true"></i>
+                    <span>github.com/ledanghoanganh</span>
+                </a>
+            </div>
+        </div>
+    </footer>
+</div>
+</body>
+</html>

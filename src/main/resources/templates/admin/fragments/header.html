@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<div th:fragment="header">
+    <nav class="navbar navbar-expand-lg navbar-dark shadow-sm" style="background-color:#0d6efd;">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand d-flex align-items-center gap-2" th:href="@{/admin/categories/searchpaginated}">
+                <img th:src="@{/images/avatar.jpg}"
+                     onerror="this.onerror=null;this.src='/images/avatar-placeholder.svg';"
+                     alt="Lê Đặng Hoàng Anh" class="rounded-circle border border-2 border-warning"
+                     width="48" height="48" style="object-fit:cover;">
+                <span class="d-flex flex-column lh-sm">
+                    <span class="fw-bold" th:text="#{app.brand}">VideoHub Admin</span>
+                    <small class="text-white-50">Lê Đặng Hoàng Anh - 24162006</small>
+                </span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="adminNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/categories/searchpaginated}">
+                            <i class="fa fa-folder-open me-1"></i><span th:text="#{nav.categories}">Danh mục</span></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/categories/add}">
+                            <i class="fa fa-plus-circle me-1"></i><span th:text="#{nav.addCategory}">Thêm</span></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/categories/list}">
+                            <i class="fa fa-list me-1"></i><span th:text="#{nav.allCategories}">Tất cả</span></a>
+                    </li>
+                    <li class="nav-item" th:if="${session.account != null and session.account.roleid == 1}">
+                        <a class="nav-link" th:href="@{/admin/users}">
+                            <i class="fa fa-users me-1"></i><span th:text="#{nav.users}">Người dùng</span></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/videos}">
+                            <i class="fa fa-video me-1"></i><span th:text="#{nav.videos}">Video</span></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-warning" th:href="@{/home}">
+                            <i class="fa fa-home me-1"></i><span th:text="#{nav.webHome}">Trang chủ</span></a>
+                    </li>
+                </ul>
+                <div class="d-flex align-items-center gap-3 text-white">
+                    <span class="small">
+                        <a class="text-white fw-semibold text-decoration-none" href="?language=vi_VN">Tiếng Việt</a>
+                        |
+                        <a class="text-white fw-semibold text-decoration-none" href="?language=en">English</a>
+                    </span>
+                    <span class="d-inline-flex align-items-center gap-2 small" sec:authorize="isAuthenticated()">
+                        <img th:src="${#authentication.principal.displayAvatar}"
+                             onerror="this.onerror=null;this.src='/images/avatar-placeholder.svg';"
+                             alt="Avatar" width="28" height="28"
+                             class="rounded-circle border border-light" style="object-fit: cover;">
+                        <span th:text="${#authentication.principal.fullName}">Admin</span>
+                    </span>
+                    <form th:action="@{/logout}" method="post" class="d-inline m-0" sec:authorize="isAuthenticated()">
+                        <button type="submit" class="btn btn-sm btn-outline-light">
+                            <i class="fa fa-sign-out-alt me-1"></i><span th:text="#{nav.logout}">Đăng xuất</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+</div>
+</body>
+</html>

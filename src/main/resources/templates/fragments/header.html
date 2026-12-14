@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<div th:fragment="header">
+    <nav class="navbar vh-navbar py-2" aria-label="Điều hướng chính">
+        <div class="container-fluid px-3 px-lg-4">
+            <div class="d-flex align-items-center gap-2 gap-sm-3">
+                <button class="vh-menu-toggle d-lg-none" type="button"
+                        data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar"
+                        aria-controls="mobileSidebar" aria-label="Mở menu điều hướng">
+                    <i class="fa fa-bars" aria-hidden="true"></i>
+                </button>
+                <a class="navbar-brand vh-brand-link d-flex align-items-center gap-2 mb-0 text-decoration-none" th:href="@{/home}">
+                    <img th:src="@{/images/avatar.jpg}"
+                         onerror="this.onerror=null;this.src='/images/avatar-placeholder.svg';"
+                         alt="Lê Đặng Hoàng Anh" class="vh-brand-avatar">
+                    <span class="d-flex flex-column lh-sm">
+                        <span class="vh-brand-title">VideoHub</span>
+                        <small class="vh-brand-sub vh-tabular">Lê Đặng Hoàng Anh - 24162006</small>
+                    </span>
+                </a>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 gap-md-3 ms-auto">
+                <div class="vh-lang-switch d-none d-sm-inline-flex" role="group" aria-label="Chọn ngôn ngữ">
+                    <a href="?language=vi_VN" th:classappend="${#locale.language != 'en'} ? 'active'"
+                       th:attr="aria-current=${#locale.language != 'en'} ? 'true' : null">VI</a>
+                    <a href="?language=en" th:classappend="${#locale.language == 'en'} ? 'active'"
+                       th:attr="aria-current=${#locale.language == 'en'} ? 'true' : null">EN</a>
+                </div>
+
+                <a th:href="@{/jwt-login}"
+                   class="btn vh-btn-ghost btn-sm rounded-pill px-3 fw-semibold d-none d-md-inline-flex align-items-center gap-1"
+                   title="Nimbus JOSE + JWT Portal">
+                    <i class="fa fa-key text-primary" aria-hidden="true"></i>
+                    <span>JWT Portal</span>
+                </a>
+
+                <a sec:authorize="isAuthenticated()" th:href="@{/video/upload}"
+                   class="btn btn-sm vh-btn-rose rounded-pill px-3 fw-semibold d-none d-md-inline-flex align-items-center gap-1">
+                    <i class="fa fa-upload" aria-hidden="true"></i>
+                    <span th:text="#{nav.uploadVideo}">Upload Video mới</span>
+                </a>
+
+                <div class="dropdown" sec:authorize="isAuthenticated()">
+                    <button class="btn vh-user-btn dropdown-toggle d-flex align-items-center gap-2"
+                            type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Tài khoản người dùng">
+                        <img th:src="${#authentication.principal.displayAvatar}"
+                             onerror="this.onerror=null;this.src='/images/avatar-placeholder.svg';"
+                             alt="Avatar" width="28" height="28"
+                             class="rounded-circle border" style="object-fit: cover;">
+                        <span class="d-none d-sm-inline" th:text="${#authentication.principal.fullName}">User</span>
+                        <span class="vh-badge vh-badge-rose d-none d-md-inline-flex" sec:authorize="hasRole('ADMIN')"
+                              th:text="${#authentication.principal.role}">ROLE_ADMIN</span>
+                        <span class="vh-badge vh-badge-warning d-none d-md-inline-flex" sec:authorize="hasRole('MANAGER')"
+                              th:text="${#authentication.principal.role}">ROLE_MANAGER</span>
+                        <span class="vh-badge vh-badge-indigo d-none d-md-inline-flex" sec:authorize="!hasAnyRole('ADMIN','MANAGER')"
+                              th:text="${#authentication.principal.role}">ROLE_USER</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end vh-dropdown-menu">
+                        <li>
+                            <div class="dropdown-header">
+                                <strong class="text-dark d-block" th:text="'@' + ${#authentication.principal.username}">@user</strong>
+                                <div class="small text-muted" th:text="${#authentication.principal.email}">email</div>
+                                <div class="small fw-semibold text-primary mt-1" th:text="${#authentication.principal.role}">ROLE_USER</div>
+                            </div>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item" th:href="@{/profile}">
+                                <i class="fa fa-id-card me-2 text-primary fa-fw" aria-hidden="true"></i>
+                                <span th:text="#{nav.profile}">Hồ sơ cá nhân</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" th:href="@{/products}">
+                                <i class="fa fa-box me-2 text-success fa-fw" aria-hidden="true"></i>
+                                <span th:text="#{nav.products}">Quản lý Sản phẩm</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" th:href="@{/video}">
+                                <i class="fa fa-film me-2 text-danger fa-fw" aria-hidden="true"></i>
+                                <span th:text="#{nav.myVideos}">Video của tôi</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" th:href="@{/video/upload}">
+                                <i class="fa fa-upload me-2 text-primary fa-fw" aria-hidden="true"></i>
+                                <span th:text="#{nav.uploadVideo}">Upload Video mới</span>
+                            </a>
+                        </li>
+                        <li sec:authorize="hasAnyRole('ADMIN','MANAGER')">
+                            <a class="dropdown-item" th:href="@{/admin/dashboard}">
+                                <i class="fa fa-shield-alt me-2 text-primary fa-fw" aria-hidden="true"></i>
+                                <span th:text="#{nav.adminPortal}">Quản trị hệ thống</span>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="m-0" data-vh-no-loading>
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="fa fa-sign-out-alt me-2 fa-fw" aria-hidden="true"></i>
+                                    <span th:text="#{nav.logout}">Đăng xuất</span>
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="d-flex align-items-center gap-2" sec:authorize="isAnonymous()">
+                    <a th:href="@{/login}" class="btn btn-primary btn-sm fw-semibold rounded-pill px-3">
+                        <i class="fa fa-sign-in-alt me-1" aria-hidden="true"></i>
+                        <span th:text="#{nav.login}">Đăng nhập</span>
+                    </a>
+                    <a th:href="@{/register}" class="btn vh-btn-ghost btn-sm fw-semibold rounded-pill px-3">
+                        <i class="fa fa-user-plus me-1" aria-hidden="true"></i>
+                        <span th:text="#{nav.register}">Đăng ký</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+</div>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout.html}">
+<head>
+    <title th:text="${mode == 'create' ? 'Thêm Sản phẩm' : 'Sửa Sản phẩm'}">Sản phẩm</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <div style="max-width: 800px;" class="mx-auto">
+        <nav aria-label="Breadcrumb">
+            <ol class="vh-breadcrumb">
+                <li><a th:href="@{/home}"><i class="fa fa-home me-1" aria-hidden="true"></i>Trang chủ</a></li>
+                <li class="vh-bc-sep" aria-hidden="true">/</li>
+                <li><a th:href="@{/products}">Sản phẩm</a></li>
+                <li class="vh-bc-sep" aria-hidden="true">/</li>
+                <li class="active" aria-current="page" th:text="${mode == 'create' ? 'Thêm mới' : 'Chỉnh sửa'}">Form</li>
+            </ol>
+        </nav>
+
+        <div class="vh-page-header">
+            <div class="vh-title-group">
+                <div class="vh-title-icon vh-icon-emerald" aria-hidden="true">
+                    <i class="fa fa-box"></i>
+                </div>
+                <div>
+                    <h1 class="vh-page-title" th:text="${mode == 'create' ? 'Thêm Sản phẩm Mới' : 'Chỉnh sửa Sản phẩm'}">Sản phẩm</h1>
+                    <p class="vh-page-subtitle">Nhập thông tin sản phẩm và tải ảnh lên Cloudinary</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card vh-card">
+            <div class="card-body p-4">
+                <form th:object="${productDTO}"
+                      th:action="${mode == 'create'} ? @{/products/create} : @{/products/edit/{id}(id=${productDTO.id})}"
+                      method="post" enctype="multipart/form-data">
+                    <input type="hidden" th:field="*{id}"/>
+
+                    <div class="alert alert-danger py-2 mb-3 border-0" role="alert" th:if="${#fields.hasGlobalErrors()}">
+                        <p class="mb-0 small" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Tên sản phẩm <span class="text-danger">*</span></label>
+                        <input id="name" type="text" th:field="*{name}" class="form-control"
+                               th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'" placeholder="Nhập tên sản phẩm" required autofocus>
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Lỗi</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Mô tả</label>
+                        <textarea id="description" th:field="*{description}" class="form-control" rows="4"
+                                  placeholder="Mô tả chi tiết sản phẩm..."></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="price" class="form-label">Giá (VNĐ) <span class="text-danger">*</span></label>
+                            <input id="price" type="number" step="0.01" th:field="*{price}" class="form-control vh-tabular"
+                                   th:classappend="${#fields.hasErrors('price')} ? 'is-invalid'" placeholder="0" required>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('price')}" th:errors="*{price}">Lỗi</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="categoryId" class="form-label">Danh mục</label>
+                            <select id="categoryId" th:field="*{categoryId}" class="form-select">
+                                <option value="">-- Chọn danh mục (Không bắt buộc) --</option>
+                                <option th:each="c : ${categories}" th:value="${c.categoryid}" th:text="${c.categoryname}">Danh mục</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="image" class="form-label"><i class="fa fa-image me-1 text-primary" aria-hidden="true"></i> Ảnh sản phẩm (Upload lên Cloudinary)</label>
+                        <div class="vh-upload-zone">
+                            <input id="image" type="file" name="image" class="form-control mb-2" accept="image/*"
+                                   data-vh-preview-target="#productPreviewImg">
+                            <label for="imageUrl" class="form-label small text-muted mb-1">Hoặc dán URL ảnh trực tiếp</label>
+                            <input id="imageUrl" type="text" th:field="*{imageUrl}" class="form-control"
+                                   placeholder="https://example.com/image.jpg"
+                                   data-vh-url-preview-target="#productPreviewImg">
+
+                            <div class="mt-3" th:attr="data-vh-preview-wrap=${productDTO.displayImageUrl == null ? 'true' : null}"
+                                 th:classappend="${productDTO.displayImageUrl == null} ? 'd-none'">
+                                <div class="small text-muted mb-1">Xem trước ảnh sản phẩm:</div>
+                                <img id="productPreviewImg"
+                                     th:src="${productDTO.displayImageUrl != null ? productDTO.displayImageUrl : '/images/avatar-placeholder.svg'}"
+                                     alt="Xem trước ảnh sản phẩm"
+                                     class="rounded-3 border bg-white" style="max-width: 180px; max-height: 180px; object-fit: cover;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" data-vh-loading-text="Đang lưu...">
+                            <i class="fa fa-save me-1" aria-hidden="true"></i> Lưu sản phẩm
+                        </button>
+                        <a th:href="@{/products}" class="btn vh-btn-ghost rounded-pill px-3 fw-semibold">Hủy bỏ</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

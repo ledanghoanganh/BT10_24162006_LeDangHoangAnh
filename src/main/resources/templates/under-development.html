@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout.html}">
+<head>
+    <title th:text="|Sản phẩm ${categoryName} - Đang phát triển|">Đang phát triển</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <nav aria-label="Breadcrumb">
+        <ol class="vh-breadcrumb">
+            <li><a th:href="@{/home}"><i class="fa fa-home me-1" aria-hidden="true"></i>Trang chủ</a></li>
+            <li class="vh-bc-sep" aria-hidden="true">/</li>
+            <li><a th:href="@{/home#categories-section}">Danh mục</a></li>
+            <li class="vh-bc-sep" aria-hidden="true">/</li>
+            <li class="active" aria-current="page" th:text="${categoryName}">Sản phẩm</li>
+        </ol>
+    </nav>
+
+    <div class="card vh-card vh-empty-state">
+        <div class="vh-title-icon vh-title-icon-lg vh-icon-indigo mx-auto mb-3" aria-hidden="true">
+            <i class="fa fa-cogs"></i>
+        </div>
+        <h1 class="h3 fw-bold mb-2">Tính năng đang được phát triển</h1>
+        <p class="text-muted mb-4 mx-auto" style="max-width: 560px;">
+            Trang danh sách sản phẩm thuộc danh mục <strong th:text="${categoryName}">"Sản phẩm"</strong> hiện đang được hoàn thiện. Vui lòng quay lại sau!
+        </p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a th:href="@{/home}" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                <i class="fa fa-home me-1" aria-hidden="true"></i> Quay lại Trang chủ
+            </a>
+            <a th:href="@{/video}" class="btn vh-btn-ghost rounded-pill px-4 fw-semibold">
+                <i class="fa fa-video me-1" aria-hidden="true"></i> Xem Kênh Video
+            </a>
+        </div>
+    </div>
+</section>
+</body>
+</html>
